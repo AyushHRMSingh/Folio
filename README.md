@@ -190,4 +190,8 @@ Third-party software and trademarks are covered in [`NOTICE.md`](NOTICE.md).
 <img src="Resources/AppIcon-1024.png" alt="" width="40">
 <br>
 <sub>Made for reading on the Mac.</sub>
+<br>
+<br>
+<br>
+<sub><i>Vibecoded With Disdain</i></sub>
 </div>
