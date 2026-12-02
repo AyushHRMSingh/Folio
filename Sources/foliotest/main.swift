@@ -580,6 +580,30 @@ func network() async throws {
     check(sawCF && Flaky.hits == 1, "net: Cloudflare check page is recognised and not retried")
     check(CloudflareError.matches("Cloudflare bypass failed") && !CloudflareError.matches("Manga not found"), "net: Cloudflare wording detection")
 
+    // update schedule
+    do {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 9) -> Date { cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))! }
+        let sats = (0..<8).map { cal.date(byAdding: .day, value: $0 * 7, to: day(2026, 9, 5))! }          // 5 Sep 2026 is a Saturday
+        let now = day(2026, 10, 28)                                                                      // a Wednesday, after the last (24 Oct)
+        let w = UpdateSchedule.detect(dates: sats, status: .ongoing, now: now, calendar: cal)
+        check(w?.cadence == .weekly && w?.weekday == 7, "schedule: weekly Saturday releases are detected")
+        check(w.flatMap { $0.nextExpected }.map { cal.component(.weekday, from: $0) == 7 && cal.isDate($0, inSameDayAs: day(2026, 10, 31)) } == true, "schedule: next release is the coming Saturday")
+        check(w?.overdueDays == 0 && w?.onBreak == false, "schedule: on time is not overdue")
+        check(UpdateSchedule.detect(dates: sats, status: .ongoing, now: day(2026, 11, 10), calendar: cal)?.overdueDays ?? 0 > 0, "schedule: a missed week shows as overdue")
+        check(UpdateSchedule.detect(dates: sats, status: .ongoing, now: day(2027, 2, 1), calendar: cal)?.onBreak == true, "schedule: months of silence means on a break")
+        let batches = sats.flatMap { [$0, $0.addingTimeInterval(3600), $0.addingTimeInterval(7200)] }
+        check(UpdateSchedule.detect(dates: batches, status: .ongoing, now: now, calendar: cal)?.cadence == .weekly, "schedule: several chapters on one day count once")
+        let bi = (0..<6).map { cal.date(byAdding: .day, value: $0 * 14, to: day(2026, 8, 1))! }
+        check(UpdateSchedule.detect(dates: bi, status: .ongoing, now: day(2026, 10, 10), calendar: cal)?.cadence == .biweekly, "schedule: every two weeks")
+        let daily = (0..<10).map { cal.date(byAdding: .day, value: $0, to: day(2026, 10, 10))! }
+        check(UpdateSchedule.detect(dates: daily, status: .ongoing, now: day(2026, 10, 20), calendar: cal)?.cadence == .daily, "schedule: daily")
+        let messy = [1, 3, 20, 22, 60, 61, 100].map { day(2026, 1, 1).addingTimeInterval(Double($0) * 86400) }
+        check(UpdateSchedule.detect(dates: messy, status: .ongoing, now: day(2026, 4, 20), calendar: cal)?.cadence == .irregular, "schedule: no pattern is called irregular")
+        check(UpdateSchedule.detect(dates: Array(sats.prefix(3)), status: .ongoing, now: now, calendar: cal) == nil, "schedule: under four release days says nothing")
+        check(UpdateSchedule.detect(dates: sats, status: .completed, now: now, calendar: cal) == nil, "schedule: finished series have no schedule")
+    }
+
     // disk cache
     let dc = DiskCache(dir: tmp.appendingPathComponent("dc"), limit: 3000)
     let blob = Data(repeating: 7, count: 1000)
@@ -592,6 +616,12 @@ func network() async throws {
     check(dc.get("d", maxAge: -1) == nil && DiskCache(dir: tmp.appendingPathComponent("dc"), limit: 3000).get("d") != nil,
           "net: max age expires entries; cache survives relaunch")
     dc.clear(); check(dc.byteCount == 0 && dc.get("d") == nil, "net: disk cache clears")
+    for k in ["p", "q", "r"] { dc.set(k, blob); try await Task.sleep(for: .milliseconds(20)) }
+    dc.setLimit(1500)
+    check(dc.byteCount <= 1500 && dc.get("r") != nil && dc.get("p") == nil, "net: lowering the cache limit trims the oldest at once")
+    dc.setLimit(3000); dc.clear()
+    check(FolioSettings().cacheLimitMB == 1024, "settings: cache limit defaults to 1 GB")
+    check((try? JSONDecoder().decode(FolioSettings.self, from: Data("{}".utf8)))?.cacheLimitMB == 1024, "settings: old files without a cache limit load with the default")
 
     // image pipeline: only real images are cached
     let img = png("net")

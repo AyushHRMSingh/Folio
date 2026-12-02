@@ -70,8 +70,8 @@ struct PrefsPanel: View {
                 } label: {
                     let i = values.firstIndex(of: cur)
                     HStack(spacing: 6) {
-                        Text(i.flatMap { entries.indices.contains($0) ? entries[$0] : nil } ?? cur).font(.system(size: 13.5, design: .monospaced)).lineLimit(1)
-                        Text("▾").font(.system(size: 10))
+                        Text(i.flatMap { entries.indices.contains($0) ? entries[$0] : nil } ?? cur).font(.folioMono).lineLimit(1)
+                        Text("▾").font(.folio(10))
                     }
                     .foregroundStyle(Theme.ink).padding(.horizontal, 9).padding(.vertical, 5)
                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
@@ -92,7 +92,7 @@ struct PrefsPanel: View {
                             if on { next.removeAll { $0 == values[k] } } else { next.append(values[k]) }
                             var q = p; q.kind = .multi(entries: entries, values: values, current: next); save(q)
                         } label: {
-                            Text(entries.indices.contains(k) ? entries[k] : values[k]).font(.system(size: 13.5))
+                            Text(entries.indices.contains(k) ? entries[k] : values[k]).font(.folio(13.5))
                                 .foregroundStyle(on ? Theme.onInk : Theme.dim)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                                 .background(on ? Theme.ink : Color.clear, in: Capsule())

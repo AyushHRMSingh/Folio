@@ -113,7 +113,7 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 2) {
             VStack(spacing: 10) {
                 FolioMark().frame(width: 132)
-                Text(".folio").font(.system(size: 24, weight: .bold, design: .monospaced)).tracking(-0.8).foregroundStyle(Theme.ink)
+                Text(".folio").font(.folioMono(24, .bold)).tracking(-0.8).foregroundStyle(Theme.ink)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 6).padding(.bottom, 22)
@@ -125,7 +125,7 @@ struct Sidebar: View {
             if !library.downloadJobs.isEmpty || current == .downloads {
                 Button { app.sidebar = .downloads; app.path = NavigationPath() } label: {
                     Label(queueLabel, systemImage: library.downloadsPaused ? "pause.circle" : "arrow.down.circle")
-                        .font(.system(size: 13.5, weight: current == .downloads ? .semibold : .regular))
+                        .font(.folio(13.5, current == .downloads ? .semibold : .regular))
                         .foregroundStyle(current == .downloads ? Theme.ink : Theme.dim)
                         .padding(.horizontal, 10).padding(.vertical, 8)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -137,7 +137,7 @@ struct Sidebar: View {
             }
             if library.settings.incognito {
                 Button { library.settings.incognito = false } label: {
-                    Label("Incognito", systemImage: "eye.slash").font(.system(size: 13.5, weight: .medium))
+                    Label("Incognito", systemImage: "eye.slash").font(.folio(13.5, .medium))
                         .foregroundStyle(Theme.onInk).padding(.horizontal, 10).padding(.vertical, 6)
                         .background(Theme.ink, in: Capsule())
                 }
@@ -159,8 +159,8 @@ struct Sidebar: View {
     func row(_ title: String, _ icon: String, _ item: SidebarItem, on: Bool) -> some View {
         Button { app.sidebar = item; app.path = NavigationPath() } label: {
             HStack(spacing: 11) {
-                Image(systemName: icon).font(.system(size: 14.5)).frame(width: 18)
-                Text(title).font(.system(size: 14.5, weight: on ? .semibold : .regular))
+                Image(systemName: icon).font(.folioBody).frame(width: 18)
+                Text(title).font(.folio(14.5, on ? .semibold : .regular))
                 Spacer()
             }
             .foregroundStyle(on ? Theme.ink : Theme.dim)
@@ -184,31 +184,31 @@ struct SourcesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Sources").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.ink)
+                    Text("Sources").font(.folioTitle).tracking(-1).foregroundStyle(Theme.ink)
                 }
                 .padding(.top, 8).padding(.bottom, 18)
 
                 SourceRow(name: "Extensions", detail: library.visibleExtensionSources.isEmpty ? "add some" : "manage",
-                          icon: { Image(systemName: "puzzlepiece.extension").font(.system(size: 13.5)) }) { app.path.append(SourceRoute.extensions) }
+                          icon: { Image(systemName: "puzzlepiece.extension").font(.folio(13.5)) }) { app.path.append(SourceRoute.extensions) }
                 if library.visibleExtensionSources.isEmpty {
                     Text("No extensions installed. Open Extensions to add a repo and install sources.")
-                        .font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.faint).padding(.vertical, 16)
+                        .font(.folioMono).foregroundStyle(Theme.faint).padding(.vertical, 16)
                 }
                 ForEach(library.visibleExtensionSources, id: \.id) { s in
-                    SourceRow(name: s.name, detail: s.info.lang, icon: { SourceIcon(source: s) }) { app.path.append(SourceRoute.browse(s.id)) }
+                    SourceRow(name: s.name, detail: s.info.lang, icon: { SourceIcon(source: s, engine: app.engine) }) { app.path.append(SourceRoute.browse(s.id)) }
                 }
 
                 if !library.settings.servers.isEmpty {
                     Eyebrow("Servers").padding(.top, 34).padding(.bottom, 4)
                     ForEach(library.settings.servers) { sv in
-                        SourceRow(name: sv.name, detail: "opds", icon: { Image(systemName: "server.rack").font(.system(size: 13.5)) }) {
+                        SourceRow(name: sv.name, detail: "opds", icon: { Image(systemName: "server.rack").font(.folio(13.5)) }) {
                             app.path.append(SourceRoute.browse("opds-" + sv.id))
                         }
                     }
                 }
 
                 Eyebrow("On this Mac").padding(.top, 34).padding(.bottom, 4)
-                SourceRow(name: "Local files", detail: ".cbz · .zip · folders", icon: { Image(systemName: "folder").font(.system(size: 13.5)) }) {
+                SourceRow(name: "Local files", detail: ".cbz · .zip · folders", icon: { Image(systemName: "folder").font(.folio(13.5)) }) {
                     app.path.append(SourceRoute.browse("local"))
                 }
             }
@@ -230,10 +230,10 @@ struct SourceRow<Icon: View>: View {
         Button(action: action) {
             HStack(spacing: 18) {
                 icon().frame(width: 20, height: 20).foregroundStyle(Theme.dim)
-                Text(name).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(name).font(.folio(15.5, .medium)).foregroundStyle(Theme.ink).lineLimit(1)
                 Spacer(minLength: 12)
-                Text(detail).font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.faint)
-                Text("→").font(.system(size: 15.5, design: .monospaced)).foregroundStyle(hover ? Theme.ink : Theme.faint)
+                Text(detail).font(.folioMono(13)).foregroundStyle(Theme.faint)
+                Text("→").font(.folioMono(15.5)).foregroundStyle(hover ? Theme.ink : Theme.faint)
             }
             .padding(.vertical, 14)
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -248,15 +248,16 @@ struct SourceRow<Icon: View>: View {
 
 struct SourceIcon: View {
     let source: ExtensionSource
+    let engine: ExtensionEngine
     @State private var icon: NSImage?
     var body: some View {
         Group {
             if let icon { Image(nsImage: icon).resizable().clipShape(RoundedRectangle(cornerRadius: 4)) }
-            else { Image(systemName: "puzzlepiece.extension").font(.system(size: 13.5)) }
+            else { Image(systemName: "puzzlepiece.extension").font(.folio(13.5)) }
         }
         .task(id: source.info.iconPath) {
-            guard let p = source.info.iconPath, ExtensionEngine.shared.state == .running else { return }
-            icon = await Images.shared.image("exticon|" + p, maxWidth: 64, priority: .low) { try await ExtensionEngine.shared.fetch(p) }
+            guard let p = source.info.iconPath, engine.state == .running else { return }
+            icon = await Images.shared.image("exticon|" + p, maxWidth: 64, priority: .low) { try await engine.fetch(p) }
         }
     }
 }
@@ -276,8 +277,8 @@ struct Banner: View {
     func msg(_ t: String, _ icon: String, autoHide: Bool, close: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon).foregroundStyle(Theme.ink)
-            Text(t).font(.system(size: 14)).foregroundStyle(Theme.ink).textSelection(.enabled)
-            Button(action: close) { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)) }
+            Text(t).font(.folio(14)).foregroundStyle(Theme.ink).textSelection(.enabled)
+            Button(action: close) { Image(systemName: "xmark").font(.folio(11, .bold)) }
                 .buttonStyle(.plain).foregroundStyle(Theme.dim)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -296,7 +297,7 @@ struct CoverPlaceholder: View {
         ZStack {
             Theme.surface
             Text(title.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased())
-                .font(.system(size: 28, weight: .semibold)).foregroundStyle(Theme.faint)
+                .font(.folio(28, .semibold)).foregroundStyle(Theme.faint)
                 .lineLimit(1).minimumScaleFactor(0.3).padding(.horizontal, 2)
         }
     }
@@ -350,7 +351,7 @@ struct SeriesCard: View {
             CoverView(series: series, source: source, highlight: hover)
                 .overlay(alignment: .bottomTrailing) {
                     if badge > 0 {
-                        Text("\(badge)").font(.system(size: 11.5, weight: .bold, design: .monospaced)).foregroundStyle(Theme.onInk)
+                        Text("\(badge)").font(.folioMono(11.5, .bold)).foregroundStyle(Theme.onInk)
                             .padding(.horizontal, 5).padding(.vertical, 2).background(Theme.ink, in: RoundedRectangle(cornerRadius: 2))
                             .overlay { if isNew { RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.onInk.opacity(0.9), lineWidth: 1.5).padding(1) } }   // "new" folds into the unread count
                             .padding(5)
@@ -358,20 +359,20 @@ struct SeriesCard: View {
                 }
                 .overlay(alignment: .bottomLeading) {
                     if downloaded > 0 {
-                        Text("↓\(downloaded)").font(.system(size: 11.5, weight: .bold, design: .monospaced)).foregroundStyle(.white)
+                        Text("↓\(downloaded)").font(.folioMono(11.5, .bold)).foregroundStyle(.white)
                             .padding(.horizontal, 5).padding(.vertical, 2).background(Color.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 2))
                             .padding(5)
                     }
                 }
                 .overlay(alignment: .bottom) {
                     if titles == .hover && hover {
-                        Text(series.title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white).lineLimit(2)
+                        Text(series.title).font(.folio(13, .medium)).foregroundStyle(.white).lineLimit(2)
                             .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(Color.black.opacity(0.82))
                     }
                 }
                 .overlay(alignment: .topLeading) {
                     if inLibrary || (hover && onToggleSave != nil) {
-                        Image(systemName: inLibrary ? "bookmark.fill" : "bookmark").font(.system(size: 10, weight: .semibold))
+                        Image(systemName: inLibrary ? "bookmark.fill" : "bookmark").font(.folio(10, .semibold))
                             .foregroundStyle(inLibrary ? Theme.onInk : Theme.ink)
                             .frame(width: 20, height: 20)
                             .background(inLibrary ? Theme.ink.opacity(0.85) : Color.black.opacity(0.7), in: Circle())
@@ -384,7 +385,7 @@ struct SeriesCard: View {
                 }
             Hairline(value: progress ?? 0).padding(.horizontal, 1).opacity(progress == nil ? 0 : 1)     // always reserve the row: titles share a baseline
             if titles == .below {
-                Text(series.title).font(.system(size: 13, weight: .medium)).foregroundStyle(hover ? Theme.ink : Theme.dim)
+                Text(series.title).font(.folio(13, .medium)).foregroundStyle(hover ? Theme.ink : Theme.dim)
                     .lineLimit(1).multilineTextAlignment(.leading)
             }
         }
@@ -416,14 +417,14 @@ struct RecentsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 22) {
-                    Text("Recent").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.ink)
+                    Text("Recent").font(.folioTitle).tracking(-1).foregroundStyle(Theme.ink)
                     Spacer()
                     Menu {
                         Button("Older than 1 hour") { library.clearHistory(olderThan: 3600); app.status = "Cleared history older than an hour." }
                         Button("Older than 1 day") { library.clearHistory(olderThan: 86400); app.status = "Cleared history older than a day." }
                         Divider()
                         Button("Everything…", role: .destructive) { confirmClear = true }
-                    } label: { Text("clear").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim) }
+                    } label: { Text("clear").font(.folioMono).foregroundStyle(Theme.dim) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().disabled(library.recents.isEmpty)
                     .help("Your place in each series is kept.")
                 }
@@ -433,7 +434,7 @@ struct RecentsView: View {
                 }
                 if library.recents.isEmpty {
                     Text("Nothing read yet. Series you read show up here.")
-                        .font(.system(size: 15.5)).foregroundStyle(Theme.dim).padding(.top, 28)
+                        .font(.folio(15.5)).foregroundStyle(Theme.dim).padding(.top, 28)
                 }
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(groups, id: \.0) { g in
@@ -458,19 +459,19 @@ struct RecentRow: View {
     var body: some View {
         HStack(spacing: 18) {
             CoverView(series: entry.series, source: library.source(entry.series.sourceID), corner: 3).frame(width: 46)
-            Text(entry.series.title).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
-            if entry.isSaved { Image(systemName: "bookmark.fill").font(.system(size: 10)).foregroundStyle(Theme.dim).help("In your library") }
+            Text(entry.series.title).font(.folio(15, .medium)).foregroundStyle(Theme.ink).lineLimit(1)
+            if entry.isSaved { Image(systemName: "bookmark.fill").font(.folio(10)).foregroundStyle(Theme.dim).help("In your library") }
             if let c = entry.resumeChapter {
                 Text(c.started ? "\(c.chapter.name) · p\(c.lastPage + 1)\(c.pageCount.map { "/\($0)" } ?? "")"
                                : (c.read ? "finished \(c.chapter.name)" : "next: \(c.chapter.name)"))
-                    .font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.dim).lineLimit(1)
+                    .font(.folioMono(13)).foregroundStyle(Theme.dim).lineLimit(1)
             }
             Spacer(minLength: 12)
             if let d = entry.lastRead {
-                Text(d, format: .dateTime.hour().minute()).font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                Text(d, format: .dateTime.hour().minute()).font(.folioMono(12.5)).foregroundStyle(Theme.faint)
             }
             Button { app.path.append(entry.series) } label: {
-                Text("details").font(.system(size: 13, design: .monospaced)).foregroundStyle(hover ? Theme.dim : Theme.faint)
+                Text("details").font(.folioMono(13)).foregroundStyle(hover ? Theme.dim : Theme.faint)
             }
             .buttonStyle(.plain).help("Open the series page")
         }
@@ -498,13 +499,13 @@ struct ContinueCard: View {
 
     var body: some View {
         HStack(spacing: 18) {
-            Text(entry.series.title).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
+            Text(entry.series.title).font(.folio(15.5, .medium)).foregroundStyle(Theme.ink).lineLimit(1)
             if let c = entry.resumeChapter {
                 Text(c.started ? "\(c.chapter.name) · p\(c.lastPage + 1)" : c.chapter.name)
-                    .font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.dim).lineLimit(1)
+                    .font(.folioMono(13)).foregroundStyle(Theme.dim).lineLimit(1)
             }
             Spacer()
-            Text("→").font(.system(size: 15.5, design: .monospaced)).foregroundStyle(hover ? Theme.ink : Theme.faint)
+            Text("→").font(.folioMono(15.5)).foregroundStyle(hover ? Theme.ink : Theme.faint)
         }
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -520,8 +521,8 @@ struct SectionTitle: View {
     init(_ text: String, count: Int? = nil) { self.text = text; self.count = count }
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(text).font(.system(size: 36, weight: .light)).foregroundStyle(Theme.ink).tracking(-1)
-            if let count { Text("\(count)").font(.system(size: 13.5, weight: .medium, design: .monospaced)).foregroundStyle(Theme.faint).baselineOffset(14) }
+            Text(text).font(.folioTitle).foregroundStyle(Theme.ink).tracking(-1)
+            if let count { Text("\(count)").font(.folioMono(13.5, .medium)).foregroundStyle(Theme.faint).baselineOffset(14) }
         }
     }
 }
@@ -587,7 +588,7 @@ struct BrowseView: View {
                     .onAppear { furthest = max(furthest, results.count); Task { await fillAhead() } }
                     .id("sentinel-\(results.count)")
             } else if !hasMore && !shownResults.isEmpty {
-                Text("End of results").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                Text("End of results").font(.folioMono).foregroundStyle(Theme.faint)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.pad).padding(.bottom, 28)
             }
             if !loading && shownResults.isEmpty && !(hasMore && !results.isEmpty) {
@@ -628,9 +629,9 @@ struct BrowseView: View {
 
     var browseTitleRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 22) {
-            Text(source.name).font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.ink).lineLimit(1)
+            Text(source.name).font(.folioTitle).tracking(-1).foregroundStyle(Theme.ink).lineLimit(1)
             if !activeQuery.isEmpty {
-                Text("“\(activeQuery)”").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim).lineLimit(1)
+                Text("“\(activeQuery)”").font(.folioMono).foregroundStyle(Theme.dim).lineLimit(1)
             }
             Spacer(minLength: 12)
             MonoField(placeholder: "Search \(source.name)", text: $query, width: 200)
@@ -667,7 +668,7 @@ struct BrowseView: View {
 
     func toolTab(_ t: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(t).font(.system(size: 13.5, weight: on ? .semibold : .regular, design: .monospaced))
+            Text(t).font(.folioMono(13.5, on ? .semibold : .regular))
                 .foregroundStyle(on ? Theme.ink : Theme.dim)
                 .overlay(alignment: .bottom) { if on { Rectangle().fill(Theme.ink).frame(height: 1.5).offset(y: 4) } }
         }

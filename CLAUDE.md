@@ -37,6 +37,7 @@ Ideas: `FEATURES.md`. Parked iPad/iPhone plan: `PORTING.md`. Proposed Suwayomi r
 - The Folio window toolbar is hidden while reading; `AppModel.setReaderChrome` enforces it (SwiftUI keeps re-showing it).
 
 ## Debug / QA hook (dev only)
+Compiled only with `-DFOLIO_QA` (release builds contain none of it). `Tools/qa.sh start` builds that variant into `.build-qa`; `install.sh` builds the clean one.
 Launching with `FOLIO_DEBUG=<token>` makes Folio listen for distributed notifications `local.folio.debug.<token>`
 (`DebugHook.swift`). No screen-recording permission is needed — snapshots capture Folio's own window.
 `Tools/qa.sh start|send|snap|log|stop` wraps it (off-screen, throwaway HOME, never steals focus).

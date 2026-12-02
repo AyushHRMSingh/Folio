@@ -2,3 +2,6 @@
 .swiftpm/
 .DS_Store
 *.log
+.build-qa/
+Resources/jre/
+.jre-cache/

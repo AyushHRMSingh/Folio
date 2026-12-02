@@ -26,9 +26,9 @@ struct MigrateSheet: View {
                     Spacer()
                     Button("Cancel") { app.migrating = nil }.buttonStyle(.mono).keyboardShortcut(.cancelAction)
                 }
-                Text(entry.series.title).font(.system(size: 24, weight: .light)).tracking(-0.5).foregroundStyle(Theme.ink).lineLimit(1).padding(.top, 4)
+                Text(entry.series.title).font(.folio(24, .light)).tracking(-0.5).foregroundStyle(Theme.ink).lineLimit(1).padding(.top, 4)
                 Text("Read chapters, bookmarks and progress carry over.")
-                    .font(.system(size: 14)).foregroundStyle(Theme.dim)
+                    .font(.folio(14)).foregroundStyle(Theme.dim)
             }
             .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 14)
 
@@ -49,15 +49,15 @@ struct MigrateSheet: View {
                         ForEach(g.series.prefix(8)) { s in row(s, groupSource: g.id) }
                     }
                     if search.groups.isEmpty {
-                        Text("Press return to search.").font(.system(size: 14)).foregroundStyle(Theme.faint).padding(24)
+                        Text("Press return to search.").font(.folio(14)).foregroundStyle(Theme.faint).padding(24)
                     } else if !search.searching && search.groups.allSatisfy({ $0.series.isEmpty }) {
-                        Text("No matches. Try a shorter title.").font(.system(size: 14)).foregroundStyle(Theme.faint).padding(24)
+                        Text("No matches. Try a shorter title.").font(.folio(14)).foregroundStyle(Theme.faint).padding(24)
                     }
                 }
             }
 
             HStack(spacing: 18) {
-                HStack(spacing: 10) { MonoSwitch(isOn: $keepOriginal); Text("keep the original too").font(.system(size: 13.5)).foregroundStyle(Theme.dim) }
+                HStack(spacing: 10) { MonoSwitch(isOn: $keepOriginal); Text("keep the original too").font(.folio(13.5)).foregroundStyle(Theme.dim) }
                 Spacer()
                 if working { ProgressView().controlSize(.small) }
                 Button(picked.map { "Migrate to \(sourceName($0))" } ?? "Pick a match") { go() }
@@ -80,11 +80,11 @@ struct MigrateSheet: View {
             HStack(spacing: 15) {
                 CoverView(series: s, source: library.source(s.sourceID)).frame(width: 36, height: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(s.title).font(.system(size: 14.5, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
-                    Text(same ? "current source" : (s.author ?? "")).font(.system(size: 13)).foregroundStyle(Theme.faint).lineLimit(1)
+                    Text(s.title).font(.folioSection).foregroundStyle(Theme.ink).lineLimit(1)
+                    Text(same ? "current source" : (s.author ?? "")).font(.folioMeta).foregroundStyle(Theme.faint).lineLimit(1)
                 }
                 Spacer()
-                if on { Text("✓").font(.system(size: 15.5, weight: .bold, design: .monospaced)).foregroundStyle(Theme.ink) }
+                if on { Text("✓").font(.folioMono(15.5, .bold)).foregroundStyle(Theme.ink) }
             }
             .padding(.horizontal, 24).padding(.vertical, 9)
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1).padding(.horizontal, 24) }

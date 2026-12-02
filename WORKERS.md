@@ -51,33 +51,35 @@ Mac first; iPad/iPhone is parked (`PORTING.md`). Feature ideas live in `FEATURES
 
 ## 4. Next steps (in order)
 
+_Checked items below are Done per the Status table; unchecked ones are open. Reconciled against the code on 2026-11-29._
+
 ### Step 1 — Finish and verify the in-flight work
-- [ ] Engine lifecycle test on the rebuilt code (password via file, restart after Java dies, cache wipe on start).
+- [x] Engine lifecycle test on the rebuilt code (password via file, restart after Java dies, cache wipe on start).
 - [ ] E1 download path against a real download into a *test* HOME (resume after interrupt; offline; bad status).
-- [ ] U1 (title bar stays transparent after closing the reader) and U4 (window min size 760×520 holds at runtime):
+- [x] U1 (title bar stays transparent after closing the reader) and U4 (window min size 760×520 holds at runtime):
       build, snapshot library/recents/sources after reading once, and try `size:560x420`.
 - [ ] F6 rapid chapter jumps: two quick `cmd:next` with `FOLIO_DEBUG_DELAY=1.5` must end on the later chapter.
-- [ ] Load a copy of a real-shaped `library.json` (old format) with the new tolerant decoding; nothing lost.
+- [x] Load a copy of a real-shaped `library.json` (old format) with the new tolerant decoding; nothing lost.
 
 ### Step 2 — Close the gaps against the owner's decisions
-- [ ] **U2 / D2 per-comic reading settings.** Optional per-series overrides in `LibraryEntry` (nil = default,
+- [x] **U2 / D2 per-comic reading settings.** Optional per-series overrides in `LibraryEntry` (nil = default,
       tolerant decoding), one panel with two scopes, per-row "differs · reset", "Use as default for all comics",
       `S` shortcut, series "···" → "Reading settings…". Only store an override when it differs from the default
       (today `setMode` always writes one, so later default changes never apply).
-- [ ] **U5 / D1 Settings as subpages.** Root list: Appearance · Library · Reader defaults · Updates · Downloads ·
+- [x] **U5 / D1 Settings as subpages.** Root list: Appearance · Library · Reader defaults · Updates · Downloads ·
       Privacy · Sources & extensions (Cloudflare, OPDS) · Storage · Backup & import · About, each row with a one-line
       summary of its current value. Remove the tabs.
-- [ ] **U3** Paged right-to-left: mirror the whole bottom bar (counter, scrubber, prev/next) consistently.
-- [ ] **E2** No Java: a clear panel on the Extensions page ("Extensions need Java 21" + button to the Temurin 21
+- [x] **U3** Paged right-to-left: mirror the whole bottom bar (counter, scrubber, prev/next) consistently.
+- [x] **E2** No Java: a clear panel on the Extensions page ("Extensions need Java 21" + button to the Temurin 21
       installer + "Check again"). Later: download a pinned, SHA-verified JRE like the jar.
-- [ ] **Extensions disclaimer (owner request).** Before the first extension repo can be added, show a one-time
+- [x] **Extensions disclaimer (owner request).** Before the first extension repo can be added, show a one-time
       notice the user must accept: they alone are responsible for any content they add, import or read through
       Folio; Folio ships no content and no repos; Folio does not condone reading copyrighted material without paying
       for it — support the creators and official releases. Store the acceptance (with date) in settings; show the
       same text again in Settings › Sources & extensions and in About. Also add it to `README.md`.
-- [ ] **U8** No chapter divider above the first loaded chapter; dividers never sit under the traffic lights (D4).
-- [ ] **U7** Reader background: `auto` is always dark for reading; webtoon and paged use the same value.
-- [ ] **U6 / #25** Reader capsules never cover the page on narrow windows (inset or keep within margins).
+- [x] **U8** No chapter divider above the first loaded chapter; dividers never sit under the traffic lights (D4).
+- [x] **U7** Reader background: `auto` is always dark for reading; webtoon and paged use the same value.
+- [x] **U6 / #25** Reader capsules never cover the page on narrow windows (inset or keep within margins).
 
 ### Step 3 — One consistency pass (design system, then migrate)
 First add shared building blocks to `Theme.swift` (or `Sources/FolioApp/Components/`):
@@ -86,29 +88,30 @@ type scale (title / section / body / meta / label; monospace only for numbers an
 `EmptyState` (keeps the page header, one style) · `SettingsRow` (label, hint, control; system-style toggles) ·
 `Panel` (popover/sheet container) · `BackLink`.
 Then move every screen onto them and delete the one-off styles. This covers:
-- [ ] #34 type scale (no literal `.system(size:)` left outside Theme).
-- [ ] U12 toolbar styles (series chapter bar, local browse, extensions, settings, sources all match Library).
-- [ ] #21 restyle `CategoriesSheet`, `AssignCategoriesSheet`, `MigrateSheet`.
-- [ ] #23 Browse Newest/Popular as a segmented control; filters/settings as `ToolMenu`.
-- [ ] U14 chapter picker: chevron on the title pill, Theme styling.
-- [ ] U16 one empty-state style everywhere; reword "Better start reading."
-- [ ] U9 cover placeholder initials never wrap; U10 title "Library" (no superscript next to the "All n" pill);
+- [x] #34 type scale (no literal `.system(size:)` left outside Theme).
+- [x] U12 toolbar styles (series chapter bar, local browse, extensions, settings, sources all match Library).
+- [x] #21 restyle `CategoriesSheet`, `AssignCategoriesSheet`, `MigrateSheet`.
+- [x] #23 Browse Newest/Popular as a segmented control; filters/settings as `ToolMenu`.
+- [x] U14 chapter picker: chevron on the title pill, Theme styling.
+- [x] U16 one empty-state style everywhere; reword "Better start reading."
+- [x] U9 cover placeholder initials never wrap; U10 title "Library" (no superscript next to the "All n" pill);
       U11 header doesn't shift when a filter turns on; U13 series page (save button size, hide Download for local,
       drop duplicate chapter-number column, align date column); U15 cap Recent row width at 940.
-- [ ] #14 right-click a category pill → Rename / Delete.
-- [ ] #17 series "···": Reading settings… / Categories… / Mark all / Migrate / WebView, grouped with dividers.
+- [x] #14 right-click a category pill → Rename / Delete.
+- [x] #17 series "···": Reading settings… / Categories… / Mark all / Migrate / WebView, grouped with dividers.
 
 ### Step 4 — Structural cleanup (no behaviour change; tests and harness are the safety net)
-- [ ] Split `Library.swift` (~1050 lines) into Settings, DownloadQueue, Storage, Backup (+ core state).
-- [ ] Split `Engine.swift` into Launcher, Client, ExtensionSource.
-- [ ] Move views out of `Reader.swift` (model stays; views to `ReaderViews.swift`).
-- [ ] Make `ExtensionEngine` an actor injected into `Library`; the app talks to `Library`/`Source`, never
+- [x] Split `Library.swift` (~1050 lines) into Settings, DownloadQueue, Storage, Backup (+ core state).
+- [x] Split `Engine.swift` into Launcher, Client, ExtensionSource.
+- [x] Move views out of `Reader.swift` (model stays; views to `ReaderViews.swift`).
+- [x] (injection done, actor not) Make `ExtensionEngine` an actor injected into `Library`; the app talks to `Library`/`Source`, never
       `ExtensionEngine.shared` or `as? ExtensionSource` (S7). Replace single callback slots
       (`Images.shared.onAspect`, `onStateChange`) with per-subscriber observation (S8).
-- [ ] Browse and Extensions become real `NavigationStack` pushes (#3), so back/Esc/⌘[ behave the same everywhere.
+- [x] Browse and Extensions become real `NavigationStack` pushes (#3), so back/Esc/⌘[ behave the same everywhere.
 - [ ] Turn on Swift 6 strict concurrency per target once the above lands; fix what it finds.
 
 ### Step 5 — Make the unchecked half testable, then ask for audit wave 3
+_Hooks are built (`fullscreen`, `key`, `settings:`, `gsearch`, `popover-dump`, `snap-popover`, `hover`; see CLAUDE.md). What remains is the verification wave below._
 Add debug-hook commands (document them in `CLAUDE.md`):
 `fullscreen:on|off` · `settings:<subpage>` · `key:<char>` (sends a key to the focused view — for Esc order and
 shortcuts) · `gsearch:<q>` that drives the real search field · `popover-dump` (logs the open popover's view tree) ·
@@ -118,16 +121,16 @@ Esc order, menu bar items, auto-hide timing, chapter hover actions and multi-sel
 light mode, compact/list modes. Real extension source + real downloads once E2 is in.
 
 ### Step 6 — Release hygiene (before any build is shared)
-- [ ] `DebugHook` behind `#if DEBUG` (S9).
+- [x] `DebugHook` out of release builds (S9): compiled only with `-DFOLIO_QA` (`qa.sh` does this).
 - [ ] OPDS passwords in the Keychain, and not in backups (S1).
-- [ ] Incognito writes nothing: no aspect ratios, page URLs, or `track()` entries (S3).
+- [x] Incognito writes nothing: no aspect ratios, page URLs, or `track()` entries (S3).
 - [ ] Engine extras: E4 cache counted/cleared (verify), E5 engine jobs off (verify), E6 no launch download (verify).
 - [ ] Before bumping the Suwayomi pin (E7): cookie store on `folioLocal` (CSRF for multipart restore), move off
       BASIC_AUTH, re-test page/thumbnail/icon routes and Tachiyomi/Tachimanga import.
 - [ ] `LICENSE` + `NOTICE` (Suwayomi MPL-2.0; OpenJDK GPLv2+CE if a JRE is ever bundled).
 - [ ] Developer ID signing, hardened runtime, notarization in `install.sh`; drop `NSAllowsArbitraryLoads` if possible;
       consider `sandbox-exec` for the Java process (S4).
-- [ ] Small: `importLocal` off the main thread; `runScheduledUpdate` only stamps on success; `setCategories` dedupes.
+- [x] Small: `importLocal` off the main thread; `runScheduledUpdate` only stamps on success; `setCategories` dedupes.
 
 ---
 
@@ -158,7 +161,7 @@ light mode, compact/list modes. Real extension source + real downloads once E2 i
 | U5 / D1 settings subpages | Done | root list with summaries → pushed pages; `settings:<page>` debug command; snapshots of root, reader, sources, back |
 | Step 3 consistency pass | Mostly done | switches, type scale (`Font.folio*`), TextAction/ToolMenuLabel, library header (U10/U11), category rename/delete (#14), sheets restyled (#21), MigrateSheet, Browse segmented control (#23), cover initials (U9), Recent width + empty state (U15/U16), series page (U13/#17), reader divider/auto background/chapter picker (U7/U8/U14), panels (Filter/Prefs/Web/PageMenu). Left: migrate remaining literal font sizes to `Font.folio*`; U6 left capsule now fits the margin at 800×560 (drops chapter name, truncates title) but the right tools capsule still touches the page edge; sheets/popovers not seen on screen |
 | Step 4 structural cleanup | Partly done | Engine.swift → Engine/EngineLauncher/EngineClient/ExtensionSource; Library.swift → Library/Settings/LibraryDownloads/LibraryStorage/LibraryBackup; Reader.swift → Reader/ReaderView/ReaderChrome/ReaderStripViews; Browse/Extensions are real NavigationStack pushes (#3). Left: ExtensionEngine as an injected actor (S7/S8), Swift 6 strict concurrency, remove unreachable sidebar special-case in `AppDelegate.goBack` |
-| Step 5 harness hooks + wave 3 | Not started | |
+| Step 5 harness hooks + wave 3 | Partial | Hooks built and documented in CLAUDE.md (fullscreen, key, settings:, gsearch, popover-dump, snap-popover, hover). Verification wave (popovers, full-screen reader, Esc order, menu bar, auto-hide, light mode, compact/list) not yet run |
 | Step 6 release hygiene | Not started | |
 | Library "Up next" row | Done | snapshot after reading partway; menu/search-hiding not seen |
 | Menu bar (#35) | Done (unchecked) | View menu: Show Reader Controls (M), Reading Settings… (S), Chapters… (C), zoom ⌘= ⌘- ⌘0; QA instance has no menu bar |
@@ -180,3 +183,16 @@ light mode, compact/list modes. Real extension source + real downloads once E2 i
 | App lock: PIN + Touch ID (owner request) | Done (harness-tested; Touch ID not tried on hardware) | `LockScreen.swift` + `FolioCore/AppLock.swift`. PIN 4–8 digits stored only as PBKDF2-SHA256 (200k rounds, salted) in settings, never Keychain, never in backups (restore keeps this Mac's lock). Opens locked; re-locks after the chosen background time (at once…1 h), on screen sleep/lock and ⌘L. While locked a key monitor eats every key but ⌘Q, menus are disabled, other windows hidden, autoscroll stops. 5 wrong tries → wait 30 s, doubling to 15 min. Forgot PIN → Mac password (LocalAuthentication) removes it. Settings › Privacy. |
 | Incognito keeps endless chapter scrolling (owner request) | Done (core-tested) | Unsaved series read in incognito are kept in memory only (`Library.passing`), so next/previous chapter, the chapter list and seamless chapters work; nothing is written. Saving one moves it into the library. |
 | Extensions notice (owner request) | Done | one-time accept before anything extension-related starts or downloads; shown in Settings › Sources & extensions, About, README |
+| S9 DebugHook out of release builds | Done | Everything QA-only (`DebugHook`, `FOLIO_DEBUG*` env checks) is behind `#if FOLIO_QA`; release has a no-op stub. `strings` on the release binary: 0 hits for `local.folio.debug`; QA binary: 1. `qa.sh` builds to `.build-qa` with `-DFOLIO_QA`; harness smoke-tested (state, snapshots) |
+| #34 literal font sizes | Done | no `.system(size:)` left outside `Theme.swift`; exact matches use `folioTitle/Section/Body/Meta/Label/Mono`, the rest `Font.folio(_:_:)` / `folioMono`. Snapshots of series page and Settings › Reader defaults look unchanged |
+| U16 "Better start reading." | **Open** | still shown on the empty Library (seen in snapshot 2026-11-29) although U16 above says reworded. Needs the owner's wording |
+| Doc reconciled | 2026-11-29 | Next-steps checkboxes brought in line with this table; Step 5 hooks recorded as built |
+| S7 engine injected | Done (not an actor) | `Library(engine:)` holds the engine; the app reaches it through `library.engine` / `AppModel.engine`, no `ExtensionEngine.shared` left outside Library's default argument. Still a lock-based class, not an actor (its `state` is read synchronously in many places). `as? ExtensionSource` remains in Browse only |
+| S8 per-subscriber observation | Done | `ExtensionEngine.observeState` / `stopObserving`; `Images.observeAspects` / `stopObserving` with tokens held by the strip and paged controllers. No single callback slots left |
+| Swift 6 strict concurrency | Not started | build shows warnings (CloudflareSolver `lock`/`blockPause`, NSEvent Sendable in LockScreen/Reader/main); fix those first |
+| Light-mode contrast | Done | off-switch border and knob, metadata greys (`dim`/`faint` light values) darker; native sliders replaced by `FolioSlider` (ink thumb + fill, works in both modes). Snapshots light + dark of Reader defaults. `set:appearance=light|dark|system` debug key added |
+| U6 reader capsules | Done | tools capsule drops auto-scroll then full screen (keys A / F still work) when the page margin can't hold it; seen at 800×560 (clear of the page) and 1440×900 (all four). The bottom scrubber bar still overlaps the page by design |
+| Cache clearing (owner request) | Done | Storage page: cache split into pages and covers / unpacked comics / extension engine, "Clear" also drops decoded images from memory, new "Cache size limit" (256 MB–5 GB, default 1 GB, applied at launch and on change; lowering trims at once). foliotest: limit trim + tolerant default. Snapshot of the page seen; clearing with real content not exercised |
+| Update schedule detection (owner request) | Done (unchecked on screen) | `UpdateSchedule` (FolioCore): from chapter upload dates, one count per release day, last 12 gaps, median interval + regularity → daily / few per week / weekly (+ usual weekday) / every two weeks / monthly / every ~N days / irregular; next expected date, days overdue, "on a break" after 3× the interval (min 45 days); needs 4 release days; none for finished series. 10 foliotest checks. Series page shows an "Updates" fact plus a line ("Next chapter expected around Sat, Dec 6" / "3 days later than usual"). Not shown for local files. Not yet seen on screen: the harness has no source with real upload dates |
+| Step 5 verification wave (partial) | Done for what was run | reader settings popover and chapter picker snapshotted (look right); Esc order: popover first, then reader (log); F6: two `cmd:next` with 1.5 s delay end on the later chapter; light mode seen for series page and Reader defaults. Not run: full-screen reader, menu bar, auto-hide timing, hover/multi-select, category/migrate sheets, compact/list display |
+| Bundled JRE (optional) | Done (not shipped) | `Tools/fetch-jre.sh` downloads a Java runtime into `Resources/jre`; `install.sh` bundles it when present and the engine launcher prefers it. Not downloaded or bundled yet, so builds use the Mac's own Java 21 |

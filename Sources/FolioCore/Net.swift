@@ -341,7 +341,7 @@ public final class DiskCache: @unchecked Sendable {
     /// `used` = last read (for LRU); `written` = when it was fetched (for max age).
     private struct Entry { var size: Int; var used: Date; var written: Date }
     private let dir: URL
-    private let limit: Int
+    private var limit: Int
     private let lock = NSLock()
     private var index: [String: Entry] = [:]
     private var total = 0
@@ -409,6 +409,12 @@ public final class DiskCache: @unchecked Sendable {
         total += data.count
         let over = total > limit
         lock.unlock()
+        if over { trim() }
+    }
+
+    /// Change the size limit (bytes); a lower one trims the least recently used entries right away.
+    public func setLimit(_ bytes: Int) {
+        lock.lock(); loadIndexLocked(); limit = max(bytes, 1); let over = total > limit; lock.unlock()
         if over { trim() }
     }
 

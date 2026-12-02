@@ -241,17 +241,17 @@ private struct LockScreen: View {
         VStack(spacing: 0) {
             Spacer()
             FolioMark().frame(width: 104)
-            Text(".folio").font(.system(size: 22, weight: .bold, design: .monospaced)).tracking(-0.8).foregroundStyle(Theme.ink)
+            Text(".folio").font(.folioMono(22, .bold)).tracking(-0.8).foregroundStyle(Theme.ink)
                 .padding(.top, 10)
             if model.pinless {
-                Image(systemName: "touchid").font(.system(size: 44, weight: .ultraLight)).foregroundStyle(Theme.dim)
+                Image(systemName: "touchid").font(.folio(44, .ultraLight)).foregroundStyle(Theme.dim)
                     .padding(.top, 44)
-                Text("Folio is locked").font(.system(size: 13.5)).foregroundStyle(Theme.faint)
+                Text("Folio is locked").font(.folio(13.5)).foregroundStyle(Theme.faint)
                     .padding(.top, 16).frame(height: 20)
                 HStack(spacing: 14) {
                     if model.offersTouchID {
                         Button { model.touchID() } label: {
-                            Label("Unlock with Touch ID", systemImage: "touchid").font(.system(size: 14))
+                            Label("Unlock with Touch ID", systemImage: "touchid").font(.folio(14))
                         }
                         .buttonStyle(.monoPrimary)
                     }
@@ -261,13 +261,13 @@ private struct LockScreen: View {
             } else {
                 dots.padding(.top, 40)
                     .modifier(Shake(amount: CGFloat(model.shakes)))
-                Text(status).font(.system(size: 13.5)).foregroundStyle(model.message == nil && model.waitUntil == nil ? Theme.faint : Theme.dim)
+                Text(status).font(.folio(13.5)).foregroundStyle(model.message == nil && model.waitUntil == nil ? Theme.faint : Theme.dim)
                     .padding(.top, 18).frame(height: 20)
                 pad.padding(.top, 26)
                 HStack(spacing: 14) {
                     if model.offersTouchID {
                         Button { model.touchID() } label: {
-                            Label("Use Touch ID", systemImage: "touchid").font(.system(size: 14))
+                            Label("Use Touch ID", systemImage: "touchid").font(.folio(14))
                         }
                         .buttonStyle(.mono)
                     }
@@ -327,8 +327,8 @@ private struct PadKey: View {
     var body: some View {
         Button(action: action) {
             Group {
-                if label == "⌫" { Image(systemName: "delete.left").font(.system(size: 16)) }
-                else { Text(label).font(.system(size: 20, weight: .light, design: .monospaced)) }
+                if label == "⌫" { Image(systemName: "delete.left").font(.folio(16)) }
+                else { Text(label).font(.folioMono(20, .light)) }
             }
             .foregroundStyle(Theme.ink)
             .frame(width: 64, height: 46)
@@ -363,14 +363,14 @@ struct SetPINSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Eyebrow(lock.settings?.usesPIN == true ? "Change PIN" : "Set a PIN")
-            Text(confirming ? "Type it again." : "4 to 8 digits.").font(.system(size: 14)).foregroundStyle(Theme.dim)
+            Text(confirming ? "Type it again." : "4 to 8 digits.").font(.folio(14)).foregroundStyle(Theme.dim)
             MonoField(placeholder: confirming ? "Same PIN again" : "PIN", text: confirming ? $second : $first, secure: true, width: 220)
                 .focused($focused)
                 .padding(.horizontal, 10).padding(.vertical, 9).background(Theme.surface, in: RoundedRectangle(cornerRadius: 7))
                 .onSubmit(next)
                 .onChange(of: first) { _, v in first = String(v.filter(\.isNumber).prefix(8)) }
                 .onChange(of: second) { _, v in second = String(v.filter(\.isNumber).prefix(8)) }
-            if let problem { Text(problem).font(.system(size: 13)).foregroundStyle(Theme.dim) }
+            if let problem { Text(problem).font(.folioMeta).foregroundStyle(Theme.dim) }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(.mono).keyboardShortcut(.cancelAction)
@@ -407,7 +407,11 @@ final class PrivacyScreen {
     private var observers: [NSObjectProtocol] = []
     private var monitor: Any?
     /// The QA harness runs Folio in the background on purpose; there it only covers when asked (`privacy:on`).
+    #if FOLIO_QA
     private let automatic = ProcessInfo.processInfo.environment["FOLIO_DEBUG"] == nil
+    #else
+    private let automatic = true
+    #endif
 
     init(library: Library) {
         self.library = library

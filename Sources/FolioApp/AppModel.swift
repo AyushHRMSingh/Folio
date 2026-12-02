@@ -10,7 +10,8 @@ enum SidebarItem: Hashable {
 @MainActor
 final class AppModel: ObservableObject {
     let library = Library()
-    let extensions = ExtensionsModel()
+    let extensions: ExtensionsModel
+    var engine: ExtensionEngine { library.engine }
     let search = GlobalSearchModel()
     /// PIN / Touch ID lock (Settings › Privacy).
     let lock: LockModel
@@ -18,12 +19,14 @@ final class AppModel: ObservableObject {
     let privacy: PrivacyScreen
 
     init() {
+        extensions = ExtensionsModel(engine: library.engine)
         lock = LockModel(library: library)
         privacy = PrivacyScreen(library: library)
         lock.app = self
         extensions.app = self
         library.onDownloadError = { [weak self] m in self?.error = m }
         applyAppearance()
+        library.applyCacheLimit()
         library.pruneReadDownloads()
         autoUpdateOnLaunch()
         autoBackupOnLaunch()
@@ -42,8 +45,8 @@ final class AppModel: ObservableObject {
             self.configureCloudflare()
             // Bring installed extensions online in the background.
             // Only if the engine is already on disk: a missing one is downloaded when the user first needs it, never at launch.
-            if !self.library.settings.extensionSources.isEmpty && ExtensionEngine.shared.isInstalled {
-                do { try await ExtensionEngine.shared.ensureRunning(); try await self.library.syncExtensionSources() }
+            if !self.library.settings.extensionSources.isEmpty && engine.isInstalled {
+                do { try await self.engine.ensureRunning(); try await self.library.syncExtensionSources() }
                 catch { self.report(error) }
             }
         }
@@ -52,7 +55,7 @@ final class AppModel: ObservableObject {
     /// Cloudflare checks: an external FlareSolverr if the user set one, otherwise Folio's own helper, which shows
     /// the check to the user. Takes effect the next time the engine starts.
     func configureCloudflare() {
-        let e = ExtensionEngine.shared
+        let e = engine
         let user = library.settings.flareSolverrURL.trimmingCharacters(in: .whitespacesAndNewlines)
         if !user.isEmpty {
             e.flareSolverrURL = user; e.flareSolverrTimeoutSeconds = 60; e.flareSolverrResponseFallback = true
@@ -255,6 +258,8 @@ final class AppModel: ObservableObject {
 final class Images {
     static let shared = Images()
     private let cache = NSCache<NSString, NSImage>()
+    /// Drop decoded images from memory (pages on screen reload from disk or network as needed).
+    func clearMemory() { cache.removeAllObjects() }
     init() {
         cache.countLimit = 2000
         cache.totalCostLimit = 900 * 1024 * 1024
@@ -288,7 +293,9 @@ final class Images {
     private var aspects: [String: CGFloat] = [:]
     func aspect(_ key: String) -> CGFloat? { aspects[key] }
     /// Called when a page's real shape becomes known before it is shown (read-ahead), so the layout can settle early.
-    var onAspect: ((String) -> Void)?
+    private var aspectObservers: [UUID: (String) -> Void] = [:]
+    func observeAspects(_ f: @escaping (String) -> Void) -> UUID { let id = UUID(); aspectObservers[id] = f; return id }
+    func stopObserving(_ id: UUID?) { if let id { aspectObservers[id] = nil } }
     /// Shapes remembered from an earlier read: known before anything loads.
     func seed(_ key: String, _ a: CGFloat) { if aspects[key] == nil, a > 0 { aspects[key] = a } }
 
@@ -310,7 +317,7 @@ final class Images {
     private func note(_ key: String, _ a: CGFloat) {
         guard aspects[key] == nil else { return }
         aspects[key] = a
-        onAspect?(key)
+        for f in aspectObservers.values { f(key) }
     }
     nonisolated static func aspect(of src: CGImageSource?) -> CGFloat? {
         guard let src, let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
@@ -346,9 +353,11 @@ final class Images {
                 var d: Data?
                 do {
                     // Dev only: FOLIO_DEBUG_FAIL makes every second page fail as a paused source would (to check the message).
+                    #if FOLIO_QA
                     if ProcessInfo.processInfo.environment["FOLIO_DEBUG_FAIL"] != nil, key.hasSuffix("2.png") || key.hasSuffix("2.jpg") {
                         throw PausedError(until: Date().addingTimeInterval(90))
                     }
+                    #endif
                     d = try await FetchPriority.$current.withValue(priority) { try await load() }; self?.failures[key] = nil
                 }
                 catch { if !Task.isCancelled { self?.failures[key] = Images.reason(error) } }

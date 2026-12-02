@@ -28,7 +28,13 @@ public final class ExtensionEngine: @unchecked Sendable {
     var user = ""
     var pass = ""
     var startTask: Task<Void, Error>?
-    public var onStateChange: (@Sendable (State) -> Void)?
+    var stateObservers: [UUID: @Sendable (State) -> Void] = [:]
+    /// Subscribe to state changes; any number of listeners. Keep the token and pass it to `stopObserving`.
+    @discardableResult
+    public func observeState(_ f: @escaping @Sendable (State) -> Void) -> UUID {
+        let id = UUID(); lock.withLock { stateObservers[id] = f }; return id
+    }
+    public func stopObserving(_ id: UUID) { lock.withLock { stateObservers[id] = nil } }
     /// FlareSolverr endpoint the engine uses to pass Cloudflare checks. Takes effect on the next engine start.
     public var flareSolverrURL = ""
     /// How long the engine waits for a solver answer. Folio's own solver asks the user, so it needs minutes, not seconds.
@@ -37,7 +43,10 @@ public final class ExtensionEngine: @unchecked Sendable {
     public var flareSolverrResponseFallback = true
 
     public var state: State { lock.withLock { _state } }
-    func set(_ s: State) { lock.withLock { _state = s }; onStateChange?(s) }
+    func set(_ s: State) {
+        let listeners = lock.withLock { () -> [@Sendable (State) -> Void] in _state = s; return Array(stateObservers.values) }
+        listeners.forEach { $0(s) }
+    }
 }
 
 // MARK: - Repos & extensions

@@ -3,7 +3,8 @@ import SwiftUI
 
 @MainActor
 final class ExtensionsModel: ObservableObject {
-    @Published var engineState: ExtensionEngine.State = ExtensionEngine.shared.state
+    let engine: ExtensionEngine
+    @Published var engineState: ExtensionEngine.State
     @Published var repos: [ExtensionRepo] = []
     @Published var all: [ExtensionInfo] = []
     @Published var busy: Set<String> = []
@@ -12,8 +13,10 @@ final class ExtensionsModel: ObservableObject {
 
     weak var app: AppModel?
 
-    init() {
-        ExtensionEngine.shared.onStateChange = { [weak self] s in Task { @MainActor in self?.engineState = s } }
+    init(engine: ExtensionEngine) {
+        self.engine = engine
+        engineState = engine.state
+        engine.observeState { [weak self] s in Task { @MainActor in self?.engineState = s } }
     }
 
     func load(refresh: Bool) async {
@@ -21,19 +24,19 @@ final class ExtensionsModel: ObservableObject {
         loading = true
         defer { loading = false }
         do {
-            repos = try await ExtensionEngine.shared.repos()
-            all = refresh || !loaded ? try await ExtensionEngine.shared.refreshExtensions() : try await ExtensionEngine.shared.extensions()
+            repos = try await engine.repos()
+            all = refresh || !loaded ? try await engine.refreshExtensions() : try await engine.extensions()
             loaded = true
             try await app.library.syncExtensionSources()
         } catch {
-            if ExtensionEngine.shared.state != .needsJava { app.report(error) }     // the page shows its own Java panel
+            if engine.state != .needsJava { app.report(error) }     // the page shows its own Java panel
         }
     }
 
     func addRepo(_ url: String) async -> Bool {
         guard let app else { return false }
         do {
-            let r = try await ExtensionEngine.shared.addRepo(url)
+            let r = try await engine.addRepo(url)
             app.status = "Added \(r.name)."
             await load(refresh: true)
             return true
@@ -41,7 +44,7 @@ final class ExtensionsModel: ObservableObject {
     }
 
     func removeRepo(_ r: ExtensionRepo) async {
-        do { try await ExtensionEngine.shared.removeRepo(r.indexURL); await load(refresh: true) } catch { app?.report(error) }
+        do { try await engine.removeRepo(r.indexURL); await load(refresh: true) } catch { app?.report(error) }
     }
 
     func perform(_ a: ExtensionEngine.ExtensionAction, _ e: ExtensionInfo) async {
@@ -49,8 +52,8 @@ final class ExtensionsModel: ObservableObject {
         busy.insert(e.pkgName)
         defer { busy.remove(e.pkgName) }
         do {
-            try await ExtensionEngine.shared.perform(a, e.pkgName)
-            all = try await ExtensionEngine.shared.extensions()
+            try await engine.perform(a, e.pkgName)
+            all = try await engine.extensions()
             try await app.library.syncExtensionSources()
             app.status = switch a {
             case .install: "Installed \(e.name). Its sources are in the sidebar."
@@ -95,7 +98,7 @@ struct ExtensionsView: View {
             VStack(alignment: .leading, spacing: 5) {
                 BackLink(title: "Sources") { if !app.path.isEmpty { app.path.removeLast() } }
                 HStack(alignment: .firstTextBaseline, spacing: 20) {
-                    Text("Extensions").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.ink)
+                    Text("Extensions").font(.folioTitle).tracking(-1).foregroundStyle(Theme.ink)
                     Spacer(minLength: 12)
                     if accepted && model.engineState != .needsJava {
                         MonoField(placeholder: "Search extensions", text: $query, width: 200)
@@ -139,7 +142,7 @@ struct ExtensionsView: View {
                     ForEach(Tab.allCases.filter { $0 != .updates || updateCount > 0 }, id: \.self) { t in
                         Button { tab = t; tabChosen = true } label: {
                             Text(t == .updates ? "Updates (\(updateCount))" : t.rawValue)
-                                .font(.system(size: 14.5, weight: tab == t ? .semibold : .regular))
+                                .font(.folio(14.5, tab == t ? .semibold : .regular))
                                 .foregroundStyle(tab == t ? Theme.ink : Theme.dim)
                                 .overlay(alignment: .bottom) { if tab == t { Rectangle().fill(Theme.ink).frame(height: 1.5).offset(y: 5) } }
                         }
@@ -189,7 +192,7 @@ struct ExtensionsView: View {
         VStack(alignment: .leading, spacing: 18) {
             Eyebrow("Add an extension repo")
             Text("Paste a Tachiyomi or Mihon extension repo link ending in index.pb or index.min.json.")
-                .font(.system(size: 14.5)).foregroundStyle(Theme.dim).lineSpacing(3).frame(maxWidth: 520, alignment: .leading)
+                .font(.folioBody).foregroundStyle(Theme.dim).lineSpacing(3).frame(maxWidth: 520, alignment: .leading)
             HStack(spacing: 12) {
                 MonoField(placeholder: "https://…/index.pb", text: $newRepo, width: 400)
                     .padding(.horizontal, 10).padding(.vertical, 9).background(Theme.surface, in: RoundedRectangle(cornerRadius: 7))
@@ -214,7 +217,7 @@ struct EngineBar: View {
         HStack(spacing: 10) {
             switch model.engineState {
             case .running:
-                Image(systemName: "circle.fill").foregroundStyle(Theme.ink).font(.system(size: 6))
+                Image(systemName: "circle.fill").foregroundStyle(Theme.ink).font(.folio(6))
                 Text("Extension engine running")
             case .starting:
                 ProgressView().controlSize(.small); Text("Starting extension engine…")
@@ -228,12 +231,12 @@ struct EngineBar: View {
                 Image(systemName: "exclamationmark.triangle").foregroundStyle(Theme.ink)
                 Text("Java 21 isn't installed")
             case .stopped:
-                Image(systemName: "circle").font(.system(size: 6)); Text("Extension engine stopped")
+                Image(systemName: "circle").font(.folio(6)); Text("Extension engine stopped")
                 Button("Start") { Task { await model.load(refresh: false) } }.buttonStyle(.mono)
             }
             Spacer()
         }
-        .font(.system(size: 13)).foregroundStyle(Theme.dim)
+        .font(.folioMeta).foregroundStyle(Theme.dim)
         .padding(.horizontal, Theme.pad).padding(.vertical, 10)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
@@ -248,16 +251,16 @@ struct ExtensionRow: View {
         HStack(spacing: 15) {
             Group {
                 if let icon { Image(nsImage: icon).resizable() }
-                else { Image(systemName: "puzzlepiece.extension").font(.system(size: 20)).foregroundStyle(Theme.faint) }
+                else { Image(systemName: "puzzlepiece.extension").font(.folio(20)).foregroundStyle(Theme.faint) }
             }
             .frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
-                    Text(e.name).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Theme.ink)
-                    if e.nsfw { Text("18+").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(Theme.dim) }
-                    if e.obsolete { Text("obsolete").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(Theme.dim) }
+                    Text(e.name).font(.folio(15.5, .medium)).foregroundStyle(Theme.ink)
+                    if e.nsfw { Text("18+").font(.folioMono(11, .bold)).foregroundStyle(Theme.dim) }
+                    if e.obsolete { Text("obsolete").font(.folioMono(11, .bold)).foregroundStyle(Theme.dim) }
                 }
-                Text("\(ExtensionsView.langName(e.lang)) · v\(e.version)").font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.faint)
+                Text("\(ExtensionsView.langName(e.lang)) · v\(e.version)").font(.folioMono(13)).foregroundStyle(Theme.faint)
             }
             Spacer()
             if model.busy.contains(e.pkgName) {
@@ -273,7 +276,7 @@ struct ExtensionRow: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
         .task(id: e.iconPath) {
             guard let p = e.iconPath else { return }
-            icon = await Images.shared.image("exticon|" + p) { try await ExtensionEngine.shared.fetch(p) }
+            icon = await Images.shared.image("exticon|" + p) { try await model.engine.fetch(p) }
         }
     }
 }
@@ -291,8 +294,8 @@ struct ReposSheet: View {
                     ForEach(model.repos) { r in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(r.name).font(.system(size: 14.5, weight: .medium)).foregroundStyle(Theme.ink)
-                                Text(r.indexURL).font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint).textSelection(.enabled)
+                                Text(r.name).font(.folioSection).foregroundStyle(Theme.ink)
+                                Text(r.indexURL).font(.folioMono(12.5)).foregroundStyle(Theme.faint).textSelection(.enabled)
                             }
                             Spacer()
                             Button("Remove") { Task { await model.removeRepo(r) } }.buttonStyle(.mono)
@@ -336,7 +339,7 @@ struct NoticePoints: View {
                 }
             }
         }
-        .font(.system(size: 14.5)).lineSpacing(3)
+        .font(.folioBody).lineSpacing(3)
     }
 }
 
@@ -371,7 +374,7 @@ struct JavaPanel: View {
             VStack(alignment: .leading, spacing: 22) {
                 Eyebrow("Extensions need Java")
                 Text("Folio runs extensions with the open-source Suwayomi engine, which needs Java 21 or newer. Java isn't installed on this Mac.")
-                    .font(.system(size: 14.5)).foregroundStyle(Theme.dim).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                    .font(.folioBody).foregroundStyle(Theme.dim).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 10) {
                     step(1, "Download Java 21 (Temurin, from Adoptium) and pick the macOS .pkg.")
                     step(2, "Open the downloaded file and follow the installer.")
@@ -382,7 +385,7 @@ struct JavaPanel: View {
                     Button("Check again", action: checkAgain).buttonStyle(.mono)
                 }
                 Text("Using Homebrew? brew install openjdk@21 works too.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.faint).textSelection(.enabled)
+                    .font(.folioMeta).foregroundStyle(Theme.faint).textSelection(.enabled)
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(Theme.pad)
@@ -392,8 +395,8 @@ struct JavaPanel: View {
 
     func step(_ n: Int, _ t: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("\(n)").font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.ink).frame(width: 14)
-            Text(t).font(.system(size: 14.5)).foregroundStyle(Theme.dim)
+            Text("\(n)").font(.folio(13, .semibold).monospacedDigit()).foregroundStyle(Theme.ink).frame(width: 14)
+            Text(t).font(.folioBody).foregroundStyle(Theme.dim)
         }
     }
 }

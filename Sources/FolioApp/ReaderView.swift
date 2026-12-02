@@ -40,7 +40,7 @@ struct ReaderView: View {
             }
             if let t = model.toast {
                 VStack {
-                    Text(t).font(.system(size: 14, weight: .medium)).foregroundStyle(.white).padding(.horizontal, 15).padding(.vertical, 9)
+                    Text(t).font(.folio(14, .medium)).foregroundStyle(.white).padding(.horizontal, 15).padding(.vertical, 9)
                         .background(Color.black.opacity(0.88), in: Capsule())
                         .overlay(Capsule().strokeBorder(Color.white.opacity(0.14)))
                         .padding(.top, model.controls ? 70 : 22)
@@ -70,7 +70,7 @@ struct ReaderView: View {
             }
         } else if let e = model.error {
             VStack(spacing: 18) {
-                Image(systemName: "exclamationmark.triangle").font(.system(size: 38))
+                Image(systemName: "exclamationmark.triangle").font(.folio(38))
                 Text(e).multilineTextAlignment(.center).frame(maxWidth: 420)
                 HStack {
                     Button("Back") { model.close() }.buttonStyle(.mono)

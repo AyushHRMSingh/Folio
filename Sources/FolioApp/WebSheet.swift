@@ -141,8 +141,8 @@ struct WebBrowserView: View {
     var toolbar: some View {
         HStack(spacing: 4) {
             Button(action: close) {
-                HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold)); Text("Back") }
-                    .font(.system(size: 14)).foregroundStyle(Theme.ink).padding(.horizontal, 9).padding(.vertical, 5).contentShape(Rectangle())
+                HStack(spacing: 5) { Image(systemName: "chevron.left").font(.folio(13, .semibold)); Text("Back") }
+                    .font(.folio(14)).foregroundStyle(Theme.ink).padding(.horizontal, 9).padding(.vertical, 5).contentShape(Rectangle())
             }
             .buttonStyle(.plain).help("Back to Folio (Esc)")
             Rectangle().fill(Theme.line).frame(width: 1, height: 18).padding(.horizontal, 6)

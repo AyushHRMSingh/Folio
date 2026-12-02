@@ -43,7 +43,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Settings").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.ink)
+                Text("Settings").font(.folioTitle).tracking(-1).foregroundStyle(Theme.ink)
                     .padding(.top, 8).padding(.bottom, 18)
                 ForEach(SettingsPage.allCases) { p in
                     NavigationLink(value: p) { SettingsRootRow(page: p, summary: summary(p)) }.buttonStyle(.plain)
@@ -86,13 +86,13 @@ struct SettingsRootRow: View {
     @State private var hover = false
     var body: some View {
         HStack(spacing: 18) {
-            Image(systemName: page.icon).font(.system(size: 15.5)).foregroundStyle(Theme.dim).frame(width: 22)
+            Image(systemName: page.icon).font(.folio(15.5)).foregroundStyle(Theme.dim).frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(page.title).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
-                Text(summary).font(.system(size: 13)).foregroundStyle(Theme.faint).lineLimit(1)
+                Text(page.title).font(.folio(15, .medium)).foregroundStyle(Theme.ink)
+                Text(summary).font(.folioMeta).foregroundStyle(Theme.faint).lineLimit(1)
             }
             Spacer(minLength: 12)
-            Image(systemName: "chevron.right").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(hover ? Theme.ink : Theme.faint)
+            Image(systemName: "chevron.right").font(.folio(12.5, .semibold)).foregroundStyle(hover ? Theme.ink : Theme.faint)
         }
         .padding(.vertical, 14).padding(.horizontal, 8)
         .background(hover ? Theme.surface : .clear, in: RoundedRectangle(cornerRadius: 6))
@@ -112,7 +112,7 @@ struct SettingsPageView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 BackLink(title: "Settings") { if !app.path.isEmpty { app.path.removeLast() } }
-                Text(page.title).font(.system(size: 32, weight: .light)).tracking(-0.8).foregroundStyle(Theme.ink).padding(.top, 4)
+                Text(page.title).font(.folioPageTitle).tracking(-0.8).foregroundStyle(Theme.ink).padding(.top, 4)
                 content.padding(.top, 10)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -135,7 +135,7 @@ struct SettingsPageView: View {
                 MonoStep(value: $library.settings.preloadPages, range: 1...10)
             }
             Text("Each comic can have its own settings: open a comic and press S, or use \u{201C}Reading Settings\u{2026}\u{201D} on its page.")
-                .font(.system(size: 13)).foregroundStyle(Theme.faint).padding(.top, 14)
+                .font(.folioMeta).foregroundStyle(Theme.faint).padding(.top, 14)
         case .updates: SettingsUpdates(library: library)
         case .downloads:
             SetRow(label: "Chapters downloaded at a time") { MonoStep(value: $library.settings.parallelDownloads, range: 1...5) }
@@ -165,7 +165,7 @@ struct SettingsLibrary: View {
             SetSection(title: "Blacklist") {
                 if library.settings.blacklist.isEmpty {
                     Text("Nothing blacklisted. To hide a series everywhere, use Blacklist\u{2026} in its \u{00B7}\u{00B7}\u{00B7} menu or right-click its cover in Browse.")
-                        .font(.system(size: 13)).foregroundStyle(Theme.faint).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
+                        .font(.folioMeta).foregroundStyle(Theme.faint).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
                 }
                 ForEach(library.settings.blacklist.sorted { $0.added > $1.added }) { b in
                     SetRow(label: b.title, hint: "\(library.source(b.sourceID)?.name ?? "Unknown source") \u{00B7} hidden \(b.added.formatted(date: .abbreviated, time: .omitted))") {
@@ -174,7 +174,7 @@ struct SettingsLibrary: View {
                 }
             }
             Text("Layout, cover size, columns and counters are in the library\u{2019}s View menu.")
-                .font(.system(size: 13)).foregroundStyle(Theme.faint).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14)
+                .font(.folioMeta).foregroundStyle(Theme.faint).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14)
         }
         .sheet(isPresented: $showCategories) { CategoriesSheet(library: library) }
     }
@@ -192,7 +192,7 @@ struct SettingsUpdates: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 6) { Text(library.settings.updateInterval.label).font(.system(size: 14)); Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }
+                    HStack(spacing: 6) { Text(library.settings.updateInterval.label).font(.folio(14)); Image(systemName: "chevron.down").font(.folio(9, .semibold)) }
                         .foregroundStyle(Theme.dim).padding(.horizontal, 9).padding(.vertical, 5)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6))
                 }
@@ -204,7 +204,7 @@ struct SettingsUpdates: View {
                 SetRow(label: "Skip series you haven\u{2019}t started") { MonoSwitch(isOn: $library.settings.updateRules.skipNotStarted) }
                 if !library.settings.categories.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Skip categories").font(.system(size: 14.5)).foregroundStyle(Theme.ink)
+                        Text("Skip categories").font(.folioBody).foregroundStyle(Theme.ink)
                         FlowLayout(spacing: 6) {
                             ForEach(library.settings.categories) { c in
                                 let on = library.settings.updateRules.excludedCategories.contains(c.id)
@@ -212,7 +212,7 @@ struct SettingsUpdates: View {
                                     if on { library.settings.updateRules.excludedCategories.removeAll { $0 == c.id } }
                                     else { library.settings.updateRules.excludedCategories.append(c.id) }
                                 } label: {
-                                    Text(c.name).font(.system(size: 13.5)).foregroundStyle(on ? Theme.onInk : Theme.dim)
+                                    Text(c.name).font(.folio(13.5)).foregroundStyle(on ? Theme.onInk : Theme.dim)
                                         .padding(.horizontal, 10).padding(.vertical, 6)
                                         .background(on ? Theme.ink : Color.clear, in: Capsule())
                                         .overlay { if !on { Capsule().strokeBorder(Theme.line) } }
@@ -337,7 +337,7 @@ struct SettingsSources: View {
                     }
                 }
                 if library.settings.servers.isEmpty {
-                    Text("Read from your own Komga, Kavita or Calibre-Web server.").font(.system(size: 13.5)).foregroundStyle(Theme.faint).padding(.vertical, 13)
+                    Text("Read from your own Komga, Kavita or Calibre-Web server.").font(.folio(13.5)).foregroundStyle(Theme.faint).padding(.vertical, 13)
                 }
                 HStack { TextAction(title: "Add server…") { addingServer = true }; Spacer() }.padding(.top, 12)
             }
@@ -352,7 +352,7 @@ struct SettingsSources: View {
         library.settings.flareSolverrURL = u
         app.configureCloudflare()
         app.status = u.isEmpty ? "Using Folio\u{2019}s own Cloudflare check window." : "External FlareSolverr saved."
-        Task.detached { ExtensionEngine.shared.stop() }     // next use starts it with the new setting
+        let eng = library.engine; Task.detached { eng.stop() }     // next use starts it with the new setting
     }
 }
 
@@ -402,6 +402,7 @@ struct SettingsStorage: View {
     @ObservedObject var app: AppModel
     @ObservedObject var library: Library
     @State private var usage: Library.StorageUsage?
+    @State private var cache: Library.CacheUsage?
     @State private var confirmDownloads = false
     static func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
     var body: some View {
@@ -409,12 +410,20 @@ struct SettingsStorage: View {
             SetRow(label: "Downloaded chapters", hint: usage.map { Self.bytes($0.downloads) } ?? "…") {
                 TextAction(title: "Delete all…", disabled: (usage?.downloads ?? 0) == 0) { confirmDownloads = true }
             }
-            SetRow(label: "Cache", hint: (usage.map { Self.bytes($0.cache) } ?? "…") + " of covers and pages") {
-                TextAction(title: "Clear", disabled: (usage?.cache ?? 0) == 0) { library.clearCache(); Task { await refresh() }; app.status = "Cache cleared." }
+            SetRow(label: "Cache", hint: cacheHint) {
+                TextAction(title: "Clear", disabled: (cache?.total ?? 0) == 0) {
+                    library.clearCache(); Images.shared.clearMemory()
+                    Task { await refresh() }; app.status = "Cache cleared."
+                }
+            }
+            SetRow(label: "Cache size limit", hint: "Oldest pages and covers go first when it's full") {
+                MonoChoice(options: [(256, "256 MB"), (512, "512 MB"), (1024, "1 GB"), (2048, "2 GB"), (5120, "5 GB")],
+                           selection: Binding(get: { library.settings.cacheLimitMB },
+                                              set: { library.settings.cacheLimitMB = $0; library.applyCacheLimit(); Task { await refresh() } }))
             }
             SetRow(label: "Data folder") {
                 HStack(spacing: 12) {
-                    Text(Paths.root.path).font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                    Text(Paths.root.path).font(.folioMono(12.5)).foregroundStyle(Theme.faint)
                         .lineLimit(1).truncationMode(.head).textSelection(.enabled).frame(maxWidth: 300, alignment: .trailing)
                     TextAction(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([Paths.root]) }
                 }
@@ -426,10 +435,19 @@ struct SettingsStorage: View {
         } message: { Text("You can download them again later. This can't be undone.") }
     }
 
+    var cacheHint: String {
+        guard let c = cache else { return "…" }
+        var parts = ["\(Self.bytes(c.pages)) pages and covers"]
+        if c.comics > 0 { parts.append("\(Self.bytes(c.comics)) unpacked comics") }
+        if c.engine > 0 { parts.append("\(Self.bytes(c.engine)) extension engine") }
+        return parts.joined(separator: " · ")
+    }
+
     func refresh() async {
         let d = await Task.detached { Library.size(of: Paths.downloads) }.value
-        let c = await Task.detached { Library.size(of: Paths.cache) + ExtensionEngine.cacheSize() }.value
-        usage = .init(downloads: d, cache: c)
+        let c = await Task.detached { Library.cacheUsage() }.value
+        usage = .init(downloads: d, cache: c.total)
+        cache = c
     }
 }
 
@@ -503,8 +521,8 @@ struct SettingsBackup: View {
             do {
                 let report: @Sendable (Int, Int) -> Void = { done, total in Task { @MainActor in importNote = "Importing \(done) of \(total)…" } }
                 let items = TachimangaBackup.looksLike(d, name: u.lastPathComponent)
-                    ? try await ExtensionEngine.shared.importTachimangaBackup(d, progress: report)
-                    : try await ExtensionEngine.shared.importTachiyomiBackup(d, name: u.lastPathComponent, progress: report)
+                    ? try await library.engine.importTachimangaBackup(d, progress: report)
+                    : try await library.engine.importTachiyomiBackup(d, name: u.lastPathComponent, progress: report)
                 let r = library.importSeries(items)
                 importNote = "Added \(r.added) series" + (r.skipped > 0 ? ", skipped \(r.skipped) already in your library." : ".")
                 app.status = importNote
@@ -517,7 +535,7 @@ struct SettingsAbout: View {
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev" }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SetRow(label: "Version") { Text(Self.version).font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim) }
+            SetRow(label: "Version") { Text(Self.version).font(.folioMono).foregroundStyle(Theme.dim) }
             SetRow(label: "Source code", hint: "Folio is open source.") {
                 TextAction(title: "GitHub") { NSWorkspace.shared.open(URL(string: "https://github.com/AyushHRMSingh/Folio")!) }
             }

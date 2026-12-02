@@ -19,8 +19,8 @@ enum Theme {
     static let line = dynamic(dark: w(0.11), light: k(0.10))
     /// Text and icons: ink, then two quieter greys.
     static let ink = dynamic(dark: w(0.96), light: k(0.94))
-    static let dim = dynamic(dark: w(0.56), light: k(0.55))
-    static let faint = dynamic(dark: w(0.34), light: k(0.34))
+    static let dim = dynamic(dark: w(0.56), light: k(0.62))
+    static let faint = dynamic(dark: w(0.34), light: k(0.48))
     /// Text on top of an ink-coloured fill.
     static let onInk = dynamic(dark: .black, light: .white)
 
@@ -36,6 +36,7 @@ enum Theme {
 
 extension Font {
     static func folio(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight) }
+    static func folioMono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight, design: .monospaced) }
     static let pageTitle = Font.system(size: 28, weight: .semibold)
     static let rowTitle = Font.system(size: 14.5, weight: .medium)
     static let meta = Font.system(size: 13, weight: .regular)
@@ -210,7 +211,7 @@ struct MonoSwitch: View {
         Button { isOn.toggle() } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? Theme.ink : Theme.surface)
-                Capsule().strokeBorder(isOn ? Theme.ink : Theme.line, lineWidth: 1)
+                Capsule().strokeBorder(isOn ? Theme.ink : Theme.dim.opacity(0.55), lineWidth: 1)
                 Circle().fill(isOn ? Theme.onInk : Theme.dim)
                     .frame(width: 12, height: 12).padding(.horizontal, 3)
             }
@@ -305,5 +306,35 @@ struct MonoField: View {
         }
         .textFieldStyle(.plain).font(.system(size: 14, design: .monospaced)).foregroundStyle(Theme.ink)
         .frame(width: width)
+    }
+}
+
+
+/// Quiet slider: hairline track, ink fill, ink thumb. Reads on both light and dark.
+struct FolioSlider: View {
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+    var width: CGFloat = 130
+    var body: some View {
+        let span = range.upperBound - range.lowerBound
+        let t = span > 0 ? min(max((value - range.lowerBound) / span, 0), 1) : 0
+        let thumb: CGFloat = 12
+        ZStack(alignment: .leading) {
+            Capsule().fill(Theme.dim.opacity(0.3)).frame(height: 2)
+            Capsule().fill(Theme.ink).frame(width: max(0, (width - thumb) * t + thumb / 2), height: 2)
+            Circle().fill(Theme.ink).frame(width: thumb, height: thumb).offset(x: (width - thumb) * t)
+        }
+        .frame(width: width, height: 20)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+            let f = min(max((g.location.x - thumb / 2) / (width - thumb), 0), 1)
+            value = range.lowerBound + f * span
+        })
+        .accessibilityElement()
+        .accessibilityValue("\(Int(t * 100)) percent")
+        .accessibilityAdjustableAction { d in
+            let step = span / 20
+            value = min(max(value + (d == .increment ? step : -step), range.lowerBound), range.upperBound)
+        }
     }
 }

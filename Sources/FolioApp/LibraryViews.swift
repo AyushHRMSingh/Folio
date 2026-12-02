@@ -37,15 +37,15 @@ struct LibraryView: View {
         VStack(spacing: 0) {
             HStack(spacing: 15) {
                 TextField("Search your library", text: $filter)
-                    .textFieldStyle(.plain).font(.system(size: 20, weight: .light)).foregroundStyle(Theme.ink)
+                    .textFieldStyle(.plain).font(.folio(20, .light)).foregroundStyle(Theme.ink)
                     .focused($searchFocused)
                     .onSubmit { if !query.isEmpty { sourceSearch.run(query, library: library) } }
                 if sourceSearch.searching { ProgressView().controlSize(.small) }
                 if !filter.isEmpty {
                     if sourceSearch.searched != query {
-                        Text("↵ sources").font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                        Text("↵ sources").font(.folioMono(12.5)).foregroundStyle(Theme.faint)
                     }
-                    Button { filter = "" } label: { Text("✕").font(.system(size: 13.5, design: .monospaced)) }
+                    Button { filter = "" } label: { Text("✕").font(.folioMono) }
                         .buttonStyle(.plain).foregroundStyle(Theme.dim)
                 }
             }
@@ -67,9 +67,9 @@ struct LibraryView: View {
 
     var searchField: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Theme.faint)
+            Image(systemName: "magnifyingglass").font(.folio(12.5)).foregroundStyle(Theme.faint)
             TextField("Search library", text: $filter)
-                .textFieldStyle(.plain).font(.system(size: 14.5)).foregroundStyle(Theme.ink)
+                .textFieldStyle(.plain).font(.folioBody).foregroundStyle(Theme.ink)
                 .focused($searchFocused)
                 .onSubmit { if !query.isEmpty { sourceSearch.run(query, library: library) } }
             if sourceSearch.searching { ProgressView().controlSize(.small) }
@@ -112,7 +112,7 @@ struct LibraryView: View {
         if library.savedEntries.isEmpty && q.isEmpty {
             VStack(spacing: 28) {
                 Text("Your library is empty.\nBetter start reading.")
-                    .font(.system(size: 30, weight: .light)).tracking(-0.6).multilineTextAlignment(.center)
+                    .font(.folio(30, .light)).tracking(-0.6).multilineTextAlignment(.center)
                     .foregroundStyle(Theme.faint)
                 HStack(spacing: 12) {
                     Button("Browse sources") { app.sidebar = .sources; app.path = NavigationPath() }.buttonStyle(.monoPrimary)
@@ -123,7 +123,7 @@ struct LibraryView: View {
         } else if items.isEmpty && q.isEmpty {
             VStack(spacing: 18) {
                 Text(settings.filters.active ? "No matches." : "Nothing in this category.")
-                    .font(.system(size: 30, weight: .light)).tracking(-0.6).foregroundStyle(Theme.faint)
+                    .font(.folio(30, .light)).tracking(-0.6).foregroundStyle(Theme.faint)
                 HStack(spacing: 12) {
                     if settings.filters.active { TextAction(title: "Clear filters") { library.settings.filters = LibraryFilters() } }
                     if category != nil { TextAction(title: "Show all") { category = nil } }
@@ -137,10 +137,10 @@ struct LibraryView: View {
                         if !q.isEmpty {
                             Button { sourceSearch.run(q, library: library) } label: {
                                 HStack(spacing: 10) {
-                                    Image(systemName: "globe").font(.system(size: 13.5))
-                                    Text("Search all sources for “\(q)”").font(.system(size: 14.5, weight: .medium))
+                                    Image(systemName: "globe").font(.folio(13.5))
+                                    Text("Search all sources for “\(q)”").font(.folioSection)
                                     Spacer()
-                                    Image(systemName: "arrow.right").font(.system(size: 12.5))
+                                    Image(systemName: "arrow.right").font(.folio(12.5))
                                 }
                                 .foregroundStyle(Theme.ink).padding(.horizontal, 14).padding(.vertical, 13)
                                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8)).contentShape(Rectangle())
@@ -148,7 +148,7 @@ struct LibraryView: View {
                             .buttonStyle(.plain)
                         }
                         if items.isEmpty {
-                            Text("Nothing in your library matches “\(q)”.").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                            Text("Nothing in your library matches “\(q)”.").font(.folioMono).foregroundStyle(Theme.faint)
                         } else if settings.libraryDisplay == .list {
                             LazyVStack(spacing: 0) { ForEach(items) { e in row(e) } }
                         } else {
@@ -162,7 +162,7 @@ struct LibraryView: View {
                                 SourceResults(app: app, model: sourceSearch, library: library)
                             } else {
                                 Text("Press Return to search every source.")
-                                    .font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                                    .font(.folioMono).foregroundStyle(Theme.faint)
                             }
                         }
                     }
@@ -226,7 +226,7 @@ struct LibraryTools: View {
     }
 
     func toolButton(_ t: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(t).font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim) }.buttonStyle(.plain)
+        Button(action: action) { Text(t).font(.folioMono).foregroundStyle(Theme.dim) }.buttonStyle(.plain)
     }
 
     // MARK: panels
@@ -239,8 +239,8 @@ struct LibraryTools: View {
             if st.libraryDisplay != .list {
                 SetRow(label: "Cover size") {
                     HStack(spacing: 12) {
-                        Slider(value: $library.settings.gridSize, in: 90...320).controlSize(.small).frame(width: 130)
-                        Text("\(Int(st.gridSize))").font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.dim).frame(width: 28, alignment: .trailing)
+                        FolioSlider(value: $library.settings.gridSize, range: 90...320)
+                        Text("\(Int(st.gridSize))").font(.folioMono(13)).foregroundStyle(Theme.dim).frame(width: 28, alignment: .trailing)
                     }
                 }
                 SetRow(label: "Columns", hint: st.gridColumns == nil ? "as many as fit" : "exactly \(st.gridColumns!)") {
@@ -275,12 +275,12 @@ struct LibraryTools: View {
                     else { library.settings.librarySort = o; library.settings.sortAscending = o.naturalAscending }
                 } label: {
                     HStack {
-                        Text(o.label).font(.system(size: 14.5, weight: st.librarySort == o ? .semibold : .regular))
+                        Text(o.label).font(.folioMono(14.5, st.librarySort == o ? .semibold : .regular))
                             .foregroundStyle(st.librarySort == o ? Theme.ink : Theme.dim)
                         Spacer()
                         if st.librarySort == o {
                             Text(st.sortAscending ? o.ascendingLabel : o.descendingLabel)
-                                .font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.dim)
+                                .font(.system(size: 13)).foregroundStyle(Theme.dim)
                         }
                     }
                     .padding(.vertical, 10).contentShape(Rectangle())
@@ -307,9 +307,9 @@ struct ToolPopover<Content: View>: View {
     var body: some View {
         Button { open.toggle() } label: {
             HStack(spacing: 5) {
-                Text(title).font(.system(size: 14)).lineLimit(1).fixedSize()
+                Text(title).font(.folio(14)).lineLimit(1).fixedSize()
                 Circle().fill(Theme.ink).frame(width: 4, height: 4).opacity(active ? 1 : 0).padding(.leading, -1)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                Image(systemName: "chevron.down").font(.folio(9, .semibold))
             }
             .foregroundStyle(active || open || hover ? Theme.ink : Theme.dim)
             .padding(.horizontal, 9).padding(.vertical, 5)
@@ -412,7 +412,7 @@ struct CategoryBar: View {
                             Button("Delete", role: .destructive) { library.deleteCategory(c.id) }
                         }
                 }
-                Button(action: onManage) { Text("Edit").font(.system(size: 14)) }
+                Button(action: onManage) { Text("Edit").font(.folio(14)) }
                     .buttonStyle(.plain).foregroundStyle(Theme.dim).padding(.leading, 6).help("Add, rename or delete categories")
             }
             .padding(.horizontal, Theme.pad).padding(.vertical, 13)
@@ -432,9 +432,9 @@ struct CategoryBar: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(title).fontWeight(on ? .semibold : .regular)
-                Text("\(count)").font(.system(size: 12.5).monospacedDigit()).foregroundStyle(on ? Theme.onInk.opacity(0.6) : Theme.faint)
+                Text("\(count)").font(.folio(12.5).monospacedDigit()).foregroundStyle(on ? Theme.onInk.opacity(0.6) : Theme.faint)
             }
-            .font(.system(size: 14))
+            .font(.folio(14))
             .padding(.horizontal, 13).padding(.vertical, 6)
             .background(on ? Theme.ink : Color.clear, in: Capsule())
             .overlay { if !on { Capsule().strokeBorder(Theme.line) } }
@@ -453,14 +453,14 @@ struct CategoriesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Eyebrow("Categories")
-            Text("A series can be in several categories.").font(.system(size: 14)).foregroundStyle(Theme.faint)
+            Text("A series can be in several categories.").font(.folio(14)).foregroundStyle(Theme.faint)
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(library.settings.categories) { c in
                         HStack(spacing: 15) {
                             MonoField(placeholder: "Name", text: Binding(get: { c.name }, set: { library.renameCategory(c.id, to: $0) }), width: 200)
                             Spacer(minLength: 8)
-                            Text("\(library.count(in: c.id))").font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                            Text("\(library.count(in: c.id))").font(.folioMono(12.5)).foregroundStyle(Theme.faint)
                             iconButton("chevron.up") { library.moveCategory(c.id, by: -1) }
                             iconButton("chevron.down") { library.moveCategory(c.id, by: 1) }
                             iconButton("trash") { library.deleteCategory(c.id) }
@@ -470,7 +470,7 @@ struct CategoriesSheet: View {
                     }
                 }
             }
-            .overlay { if library.settings.categories.isEmpty { Text("No categories yet").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.faint) } }
+            .overlay { if library.settings.categories.isEmpty { Text("No categories yet").font(.folioMono).foregroundStyle(Theme.faint) } }
             addRow
             HStack { Spacer(); Button("Done") { dismiss() }.buttonStyle(.monoPrimary).keyboardShortcut(.defaultAction) }
         }
@@ -478,7 +478,7 @@ struct CategoriesSheet: View {
     }
 
     func iconButton(_ name: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: name).font(.system(size: 12.5)).frame(width: 22, height: 22).contentShape(Rectangle()) }
+        Button(action: action) { Image(systemName: name).font(.folio(12.5)).frame(width: 22, height: 22).contentShape(Rectangle()) }
             .buttonStyle(.plain).foregroundStyle(Theme.dim)
     }
 
@@ -507,7 +507,7 @@ struct AssignCategoriesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Eyebrow("Categories")
-            Text(library.entry(seriesID)?.series.title ?? "").font(.system(size: 20, weight: .light)).foregroundStyle(Theme.ink).lineLimit(2)
+            Text(library.entry(seriesID)?.series.title ?? "").font(.folio(20, .light)).foregroundStyle(Theme.ink).lineLimit(2)
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(library.settings.categories) { c in
@@ -517,9 +517,9 @@ struct AssignCategoriesSheet: View {
                             library.setCategories(seriesID, library.settings.categories.map(\.id).filter(s.contains))
                         } label: {
                             HStack {
-                                Text(c.name).font(.system(size: 14.5)).foregroundStyle(Theme.ink)
+                                Text(c.name).font(.folioBody).foregroundStyle(Theme.ink)
                                 Spacer()
-                                Image(systemName: on ? "checkmark" : "").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.ink)
+                                Image(systemName: on ? "checkmark" : "").font(.folio(12.5, .semibold)).foregroundStyle(Theme.ink)
                             }
                             .padding(.vertical, 14).contentShape(Rectangle())
                             .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -528,7 +528,7 @@ struct AssignCategoriesSheet: View {
                     }
                 }
             }
-            .overlay { if library.settings.categories.isEmpty { Text("No categories yet").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.faint) } }
+            .overlay { if library.settings.categories.isEmpty { Text("No categories yet").font(.folioMono).foregroundStyle(Theme.faint) } }
             HStack(spacing: 12) {
                 MonoField(placeholder: "New category", text: $newName, width: 220).onSubmit(add)
                 Spacer()
@@ -615,8 +615,8 @@ struct SourceResults: View {
             ForEach(withResults) { g in
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
-                        Text(g.name).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Theme.ink)
-                        Text("\(g.series.count)").font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                        Text(g.name).font(.folio(16.5, .semibold)).foregroundStyle(Theme.ink)
+                        Text("\(g.series.count)").font(.folioMono(12.5)).foregroundStyle(Theme.faint)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 18) {
@@ -634,16 +634,16 @@ struct SourceResults: View {
                 }
             }
             if !pending.isEmpty {
-                Text("searching \(pending.map(\.name).joined(separator: ", "))…").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim)
+                Text("searching \(pending.map(\.name).joined(separator: ", "))…").font(.folioMono).foregroundStyle(Theme.dim)
             }
             ForEach(failed) { g in
-                if case .failed(let m) = g.state { Text("\(g.name): \(m)").font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.dim) }
+                if case .failed(let m) = g.state { Text("\(g.name): \(m)").font(.folioMono(13)).foregroundStyle(Theme.dim) }
             }
             if !empty.isEmpty && !model.searching {
-                Text("no results from \(empty.map(\.name).joined(separator: ", "))").font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.faint)
+                Text("no results from \(empty.map(\.name).joined(separator: ", "))").font(.folioMono(13)).foregroundStyle(Theme.faint)
             }
             if withResults.isEmpty && pending.isEmpty && !model.groups.isEmpty {
-                Text("nothing found for “\(model.searched)”").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                Text("nothing found for “\(model.searched)”").font(.folioMono).foregroundStyle(Theme.faint)
             }
         }
     }

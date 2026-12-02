@@ -222,6 +222,7 @@ public struct FolioSettings: Codable, Sendable {
     public var doubleFirstAlone = true            // the first page is a cover and stands alone
     public var splitWidePages = false             // single-page: a wide spread is shown as two halves
     public var cropBorders = false                // paged: zoom away plain white/black page margins
+    public var cacheLimitMB = 1024                // size cap for the page/cover cache on disk
     public var autoBackup = false                 // a dated backup each day Folio opens; asked in first-launch setup
     public var backupsKept = 5
     public var lastAutoBackup: Date?
@@ -289,6 +290,7 @@ public struct FolioSettings: Codable, Sendable {
         doubleFirstAlone = c.lenient(Bool.self, .doubleFirstAlone) ?? true
         splitWidePages = c.lenient(Bool.self, .splitWidePages) ?? false
         cropBorders = c.lenient(Bool.self, .cropBorders) ?? false
+        cacheLimitMB = c.lenient(Int.self, .cacheLimitMB) ?? 1024
         autoBackup = c.lenient(Bool.self, .autoBackup) ?? false
         backupsKept = c.lenient(Int.self, .backupsKept) ?? 5
         lastAutoBackup = c.lenient(Date.self, .lastAutoBackup)

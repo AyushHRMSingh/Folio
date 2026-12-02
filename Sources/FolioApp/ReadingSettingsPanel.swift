@@ -18,7 +18,7 @@ struct ReadingSettingsPanel: View {
         VStack(spacing: 0) {
             if seriesID != nil && !scoped {
                 Text("This comic isn't in your library or history, so changes here apply to every comic.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.faint).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
+                    .font(.folioMeta).foregroundStyle(Theme.faint).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
             }
             Row("Reading mode", own: scoped && library.entry(seriesID!)?.readingMode != nil,
                 reset: { library.setMode(seriesID!, nil); onMode?(library.mode(for: seriesID!)) }) {
@@ -33,8 +33,8 @@ struct ReadingSettingsPanel: View {
                 if !scoped { group("Vertical scroll (webtoon)") }
                 Row("Width", own: own(\.webtoonWidth), reset: reset(\.webtoonWidth)) {
                     HStack(spacing: 12) {
-                        Slider(value: bind(\.webtoonWidth, \.webtoonWidth), in: 0.3...1).controlSize(.small).frame(width: 130)
-                        Text("\(Int(value(\.webtoonWidth, \.webtoonWidth) * 100))%").font(.system(size: 13, design: .monospaced))
+                        FolioSlider(value: bind(\.webtoonWidth, \.webtoonWidth), range: 0.3...1)
+                        Text("\(Int(value(\.webtoonWidth, \.webtoonWidth) * 100))%").font(.folioMono(13))
                             .foregroundStyle(Theme.dim).frame(width: 36, alignment: .trailing)
                     }
                 }
@@ -42,7 +42,7 @@ struct ReadingSettingsPanel: View {
                     MonoChoice(options: [(0.0, "none"), (8.0, "small"), (24.0, "large")], selection: bind(\.pageGap, \.pageGap))
                 }
                 Row("Auto-scroll speed", own: own(\.autoScrollSpeed), reset: reset(\.autoScrollSpeed)) {
-                    Slider(value: bind(\.autoScrollSpeed, \.autoScrollSpeed), in: 30...600).controlSize(.small).frame(width: 150)
+                    FolioSlider(value: bind(\.autoScrollSpeed, \.autoScrollSpeed), range: 30...600, width: 150)
                 }
                 Row("Continuous scrolling between chapters", own: own(\.seamlessChapters), reset: reset(\.seamlessChapters)) {
                     MonoSwitch(isOn: bind(\.seamlessChapters, \.seamlessChapters))
@@ -131,10 +131,10 @@ struct ReadingSettingsPanel: View {
         var body: some View {
             HStack(alignment: .firstTextBaseline, spacing: 25) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(label).font(.system(size: 14.5)).foregroundStyle(Theme.ink)
+                    Text(label).font(.folioBody).foregroundStyle(Theme.ink)
                     if own {
                         Button(action: reset) {
-                            Text("this comic only · reset").font(.system(size: 13)).foregroundStyle(Theme.dim).underline()
+                            Text("this comic only · reset").font(.folioMeta).foregroundStyle(Theme.dim).underline()
                         }
                         .buttonStyle(.plain).help("Go back to the default for every comic")
                     }
@@ -158,7 +158,7 @@ struct ReadingSettingsSheet: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Eyebrow("Reading settings")
-                    Text(series.title).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                    Text(series.title).font(.folio(16.5, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                 }
                 Spacer()
                 Button("Done") { dismiss() }.buttonStyle(.mono).keyboardShortcut(.defaultAction)

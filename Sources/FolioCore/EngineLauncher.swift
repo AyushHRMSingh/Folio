@@ -35,9 +35,19 @@ extension ExtensionEngine {
 
     public var isInstalled: Bool { FileManager.default.fileExists(atPath: Self.jarFile.path) }
 
-    /// Java 21+ is required. Prefers Homebrew's openjdk@21, then any registered JDK ≥ 21.
+    /// The Java runtime shipped inside Folio.app (`Contents/Resources/jre`), when this build has one.
+    public static var bundledJava: String? {
+        guard let r = Bundle.main.resourceURL?.appendingPathComponent("jre/bin/java").path,
+              FileManager.default.isExecutableFile(atPath: r) else { return nil }
+        return r
+    }
+
+    /// Java 21+ is required. Prefers the runtime bundled in the app, then Homebrew's openjdk@21, then any registered JDK ≥ 21.
     public static func findJava() -> String? {
+        #if FOLIO_QA
         if ProcessInfo.processInfo.environment["FOLIO_DEBUG_NO_JAVA"] != nil { return nil }     // QA: the no-Java panel
+        #endif
+        if let b = bundledJava { return b }
         let fm = FileManager.default
         for p in ["/opt/homebrew/opt/openjdk@21/bin/java", "/usr/local/opt/openjdk@21/bin/java",
                   "/opt/homebrew/opt/openjdk/bin/java", "/usr/local/opt/openjdk/bin/java"] where fm.isExecutableFile(atPath: p) {

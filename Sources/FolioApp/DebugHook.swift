@@ -1,3 +1,4 @@
+#if FOLIO_QA
 import AppKit
 import FolioCore
 import SwiftUI
@@ -78,6 +79,7 @@ enum DebugHook {
             let p = arg.split(separator: "=").map(String.init)
             guard p.count == 2 else { break }
             switch p[0] {
+            case "appearance": if let m = AppearanceMode(rawValue: p[1]) { app.library.settings.appearance = m; app.applyAppearance() }
             case "display": if let d = LibraryDisplay(rawValue: p[1]) { app.library.settings.libraryDisplay = d }
             case "sort": if let d = LibrarySort(rawValue: p[1]) { app.library.settings.librarySort = d }
             case "filter": app.library.settings.filters = LibraryFilters(); if p[1] == "unread" { app.library.settings.filters.unread = true }
@@ -114,9 +116,9 @@ enum DebugHook {
         case "repo-add":       // repo-add:<index url> → add an extension repo and list what it offers
             Task {
                 do {
-                    let r = try await ExtensionEngine.shared.addRepo(arg)
+                    let r = try await app.engine.addRepo(arg)
                     log("repo added name=\(r.name) index=\(r.indexURL)")
-                    let all = try await ExtensionEngine.shared.refreshExtensions()
+                    let all = try await app.engine.refreshExtensions()
                     log("repo extensions=\(all.count) e.g. \(all.prefix(3).map(\.name))")
                 } catch { log("repo-add failed: \(error)") }
             }
@@ -144,7 +146,7 @@ enum DebugHook {
             default: break
             }
         case "state":
-            log("cloudflare solver=\(CloudflareSolver.shared.url ?? "-") engine flareSolverr=\(ExtensionEngine.shared.flareSolverrURL)")
+            log("cloudflare solver=\(CloudflareSolver.shared.url ?? "-") engine flareSolverr=\(app.engine.flareSolverrURL)")
             log("window frame=\(window.frame) min=\(window.minSize) contentMax=\(window.contentMaxSize) contentMin=\(window.contentMinSize)")
             if let r = app.reader {
                 log("reader chapter=\(r.chapter.name) index=\(r.index)/\(r.pages.count) zoom=\(r.zoom) items=\(r.items.count) loading=\(r.loading) error=\(r.error ?? "-")")
@@ -308,3 +310,16 @@ extension DebugHook {
         ]
     }
 }
+#else
+import AppKit
+import FolioCore
+/// Release builds carry no remote-control surface at all (the real one is compiled only with -DFOLIO_QA).
+@MainActor
+enum DebugHook {
+    static let delay = 0.0
+    static let enabled = false
+    static var demoFilters: [SourceFilter] { [] }
+    static func log(_ s: String) {}
+    static func install(app: AppModel, window: NSWindow) {}
+}
+#endif

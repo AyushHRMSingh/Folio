@@ -71,12 +71,12 @@ struct SetupView: View {
         VStack(spacing: 14) {
             HStack(spacing: 10) {
                 FolioMark().frame(width: 34)
-                Text(".folio").font(.system(size: 18, weight: .bold, design: .monospaced)).tracking(-0.6).foregroundStyle(Theme.ink)
+                Text(".folio").font(.folioMono(18, .bold)).tracking(-0.6).foregroundStyle(Theme.ink)
             }
             HStack(spacing: 18) {
                 ForEach(steps.indices, id: \.self) { i in
                     Text(steps[i].lowercased())
-                        .font(.system(size: 12.5, weight: i == step ? .semibold : .regular, design: .monospaced))
+                        .font(.folioMono(12.5, i == step ? .semibold : .regular))
                         .foregroundStyle(i == step ? Theme.ink : i < step ? Theme.dim : Theme.faint)
                         .overlay(alignment: .bottom) { if i == step { Rectangle().fill(Theme.ink).frame(height: 1.5).offset(y: 4) } }
                 }
@@ -127,7 +127,7 @@ struct SetupView: View {
                 MonoSwitch(isOn: Binding(get: { on }, set: { library.settings.extensionsNoticeAccepted = $0 ? Date() : nil }))
             }
             if on {
-                NoticePoints().font(.system(size: 13)).padding(.top, 18)
+                NoticePoints().font(.folioMeta).padding(.top, 18)
                 if showRepo {
                     VStack(alignment: .leading, spacing: 6) {
                         MonoField(placeholder: "https://…/index.min.json", text: $repoURL, width: 400)
@@ -173,7 +173,7 @@ struct SetupView: View {
                   : "This sets the width of webtoon strips (vertical scroll). Paged chapters always fit the window.")
             SetRow(label: "Page width") {
                 HStack(spacing: 12) {
-                    Slider(value: $library.settings.webtoonWidth, in: 0.3...1).controlSize(.small).frame(width: 140)
+                    FolioSlider(value: $library.settings.webtoonWidth, range: 0.3...1, width: 140)
                     Text("\(Int(library.settings.webtoonWidth * 100))%").font(.folioMono).foregroundStyle(Theme.ink).frame(width: 44, alignment: .trailing)
                 }
             }
@@ -194,13 +194,13 @@ private struct ModeRow: View {
         Button(action: pick) {
             HStack(spacing: 14) {
                 Image(systemName: mode == .webtoon ? "arrow.down" : mode == .rightToLeft ? "arrow.left" : "arrow.right")
-                    .font(.system(size: 14, weight: .medium)).frame(width: 18)
+                    .font(.folio(14, .medium)).frame(width: 18)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(mode.label).font(.folioSection)
                     Text(hint).font(.folioMeta).foregroundStyle(Theme.faint)
                 }
                 Spacer()
-                if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)) }
+                if on { Image(systemName: "checkmark").font(.folio(13, .semibold)) }
             }
             .foregroundStyle(on ? Theme.ink : Theme.dim)
             .padding(.horizontal, 14).padding(.vertical, 13)
@@ -232,7 +232,7 @@ private struct DemoPreview: View {
             HStack(spacing: 6) {
                 ForEach(0..<3, id: \.self) { _ in Circle().fill(Color.white.opacity(0.18)).frame(width: 8, height: 8) }
                 Spacer()
-                Text("preview").font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.35))
+                Text("preview").font(.folioMono(11)).foregroundStyle(.white.opacity(0.35))
             }
             .padding(.horizontal, 12).frame(height: 26)
             GeometryReader { g in
@@ -272,7 +272,7 @@ private struct DemoPreview: View {
                     Spacer(minLength: w)
                     Text("margin").frame(width: m)
                 }
-                .font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.3))
+                .font(.folioMono(10)).foregroundStyle(.white.opacity(0.3))
                 .frame(maxHeight: .infinity)
             }
         }
@@ -288,7 +288,7 @@ private struct DemoPreview: View {
                 page(first: rtl, scenes: rtl ? [0, 1] : [3, 4]).frame(width: pw, height: ph)
             }
             Label(rtl ? "read right to left" : "read left to right", systemImage: rtl ? "arrow.left" : "arrow.right")
-                .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
+                .font(.folioMono(11.5)).foregroundStyle(.white.opacity(0.5))
         }
         .frame(width: size.width, height: size.height)
     }
@@ -301,7 +301,7 @@ private struct DemoPreview: View {
         .padding(.horizontal, 6).padding(.top, 6).padding(.bottom, 16)
         .background(Color(white: 0.93))
         .overlay(alignment: .bottom) {
-            Text(first ? "1" : "2").font(.system(size: 10, weight: .semibold, design: .monospaced))
+            Text(first ? "1" : "2").font(.folioMono(10, .semibold))
                 .foregroundStyle(.black.opacity(0.6)).padding(.bottom, 2)
         }
     }

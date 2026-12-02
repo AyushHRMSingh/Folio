@@ -137,7 +137,11 @@ public final class Library: ObservableObject {
     /// Entries that were unreadable and left out when loading (the rest loaded normally).
     public internal(set) var skippedOnLoad = 0
 
-    public init(file: URL = Paths.libraryFile, local: LocalSource = LocalSource()) {
+    /// The extension engine this library talks to (injected so tests and the app share one seam).
+    public let engine: ExtensionEngine
+
+    public init(file: URL = Paths.libraryFile, local: LocalSource = LocalSource(), engine: ExtensionEngine = .shared) {
+        self.engine = engine
         self.file = file
         self.local = local
         self.writer = LibraryWriter.shared(for: file)
@@ -205,7 +209,7 @@ public final class Library: ObservableObject {
 
     /// Re-reads installed extensions' sources from the engine.
     public func syncExtensionSources() async throws {
-        let s = try await ExtensionEngine.shared.sources()
+        let s = try await engine.sources()
         if s != settings.extensionSources { settings.extensionSources = s }
     }
 
@@ -341,6 +345,13 @@ public final class Library: ObservableObject {
         let freshByURL = Dictionary(fresh.map { ($0.url, $0) }, uniquingKeysWith: { a, _ in a })
         for i in cur.chapters.indices { if let f = freshByURL[cur.chapters[i].chapter.url] { cur.chapters[i].chapter = f } }
         cur.chapters += added.map { ChapterState(chapter: $0) }
+        // Chapters the source has dropped can never load again (the engine deletes them), so remove the ones that carry nothing
+        // of yours. Read / started / bookmarked / downloaded ones stay. An empty answer is never trusted (blocked site, outage).
+        if !fresh.isEmpty {
+            cur.chapters.removeAll { st in
+                freshByURL[st.chapter.url] == nil && !st.read && !st.started && !st.bookmarked && !st.downloaded
+            }
+        }
         cur.series = details
         if let c = cur.customCover { cur.series.coverURL = c }
         cur.lastChecked = Date()

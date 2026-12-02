@@ -15,7 +15,7 @@ struct DownloadsView: View {
             header.padding(.horizontal, Theme.pad).padding(.top, 8)
             if jobs.isEmpty {
                 Text("Nothing downloading. Download chapters from a series page; they wait here until they\u{2019}re saved for offline reading.")
-                    .font(.system(size: 15.5)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+                    .font(.folio(15.5)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Theme.pad).padding(.top, 28)
                 Spacer()
             } else {
@@ -43,7 +43,7 @@ struct DownloadsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("Downloads").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.ink)
+                Text("Downloads").font(.folioTitle).tracking(-1).foregroundStyle(Theme.ink)
                 Spacer()
                 if !jobs.isEmpty {
                     if library.downloadsPaused { TextAction(title: "Resume") { library.resumeDownloads() } }
@@ -56,7 +56,7 @@ struct DownloadsView: View {
                 }
             }
             if !jobs.isEmpty {
-                Text(summary).font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.dim)
+                Text(summary).font(.folioMono(13)).foregroundStyle(Theme.dim)
             }
         }
     }
@@ -89,8 +89,8 @@ private struct DownloadRow: View {
     var body: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(job.seriesTitle).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
-                Text(job.chapterName).font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.dim).lineLimit(1)
+                Text(job.seriesTitle).font(.folio(15, .medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(job.chapterName).font(.folioMono(13)).foregroundStyle(Theme.dim).lineLimit(1)
             }
             Spacer(minLength: 16)
             status
@@ -123,12 +123,12 @@ private struct DownloadRow: View {
                 ProgressView(value: job.total > 0 ? Double(job.done) / Double(job.total) : 0)
                     .progressViewStyle(.linear).tint(Theme.ink).frame(width: 120)
                 Text(job.total > 0 ? "\(job.done)/\(job.total)" : "starting")
-                    .font(.system(size: 12.5, design: .monospaced).monospacedDigit()).foregroundStyle(Theme.dim).frame(width: 64, alignment: .trailing)
+                    .font(.folioMono(12.5).monospacedDigit()).foregroundStyle(Theme.dim).frame(width: 64, alignment: .trailing)
             }
         case .queued:
-            Text(library.downloadsPaused ? "paused" : "waiting").font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint)
+            Text(library.downloadsPaused ? "paused" : "waiting").font(.folioMono(12.5)).foregroundStyle(Theme.faint)
         case .failed(let why):
-            Text("failed: \(why)").font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Color.red.opacity(0.85))
+            Text("failed: \(why)").font(.folioMono(12.5)).foregroundStyle(Color.red.opacity(0.85))
                 .lineLimit(1).truncationMode(.tail).frame(maxWidth: 280, alignment: .trailing).help(why)
         }
     }

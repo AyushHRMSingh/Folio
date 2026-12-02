@@ -17,14 +17,14 @@ cmd="${1:-}"
 case "$cmd" in
   start)
     mkdir -p "$QA/bin" "$HOME_DIR/tmp" "$HOME_DIR/Library/Application Support/Folio/Local"
-    ( cd "$ROOT" && swift build -c release --product FolioApp 2>&1 | tail -1 )
+    ( cd "$ROOT" && swift build -c release --build-path .build-qa -Xswiftc -DFOLIO_QA --product FolioApp 2>&1 | tail -1 )
     swiftc -O "$ROOT/Tools/gen-test-series.swift" -o "$QA/bin/gen" 2>/dev/null
     swiftc -O "$ROOT/Tools/debug-send.swift" -o "$QA/bin/send" 2>/dev/null
     L="$HOME_DIR/Library/Application Support/Folio/Local"
     i=0; for n in "Strip Test" "Midnight Courier" "Iron Harbor"; do [ -d "$L/$n" ] || "$QA/bin/gen" "$L" "$n" $i; i=$((i+4)); done
     : > "$QA/log"
     HOME="$HOME_DIR" CFFIXED_USER_HOME="$HOME_DIR" TMPDIR="$HOME_DIR/tmp/" FOLIO_DEBUG=$TOKEN FOLIO_DEBUG_LOG="$QA/log" \
-      "$ROOT/.build/release/FolioApp" >/dev/null 2>"$QA/err" &
+      "$ROOT/.build-qa/release/FolioApp" >/dev/null 2>"$QA/err" &
     echo $! > "$QA/pid"; sleep 3
     "$QA/bin/send" $TOKEN "size:1440x900"; "$QA/bin/send" $TOKEN "setup:done"; echo "running (pid $(cat "$QA/pid")); data in $HOME_DIR" ;;
   send) "$QA/bin/send" $TOKEN "$2"; sleep "${3:-1}" ;;

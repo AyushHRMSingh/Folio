@@ -99,7 +99,7 @@ struct SeriesView: View {
         HStack(alignment: .top, spacing: 28) {
             CoverView(series: shown, source: source, corner: 3).frame(width: 112)
             VStack(alignment: .leading, spacing: 12) {
-                Text(shown.title).font(.system(size: 32, weight: .light)).tracking(-0.9)
+                Text(shown.title).font(.folioPageTitle).tracking(-0.9)
                     .foregroundStyle(Theme.ink).lineLimit(3).textSelection(.enabled)
                 byline
                 actions.padding(.vertical, 2)
@@ -126,13 +126,13 @@ struct SeriesView: View {
 
     var selectionBar: some View {
         HStack(spacing: 20) {
-            Text("\(selected.count) selected").font(.system(size: 13.5, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.ink)
+            Text("\(selected.count) selected").font(.folioMono(13.5, .semibold)).foregroundStyle(Theme.ink)
             Button("Mark read") { library.setRead(series.id, chapters: Array(selected), true); selected = [] }
             Button("Mark unread") { library.setRead(series.id, chapters: Array(selected), false); selected = [] }
             Spacer()
             Button("Clear") { selected = [] }
         }
-        .buttonStyle(.plain).font(.system(size: 13.5)).foregroundStyle(Theme.dim)
+        .buttonStyle(.plain).font(.folio(13.5)).foregroundStyle(Theme.dim)
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 7))
     }
@@ -147,7 +147,14 @@ struct SeriesView: View {
             return "\(a) · art by \(r)"
         }()
         return Text([people, shown.status == .unknown ? nil : shown.status.label, source?.name].compactMap { $0 }.joined(separator: "   ·   "))
-            .font(.system(size: 14)).foregroundStyle(Theme.dim).textSelection(.enabled)
+            .font(.folio(14)).foregroundStyle(Theme.dim).textSelection(.enabled)
+    }
+
+    /// Release pattern from chapter upload dates (not for local files, whose dates are just file dates).
+    var schedule: UpdateSchedule? {
+        guard shown.sourceID != "local" else { return nil }
+        let all = entry?.chapters.map(\.chapter) ?? preview
+        return UpdateSchedule.detect(dates: all.compactMap(\.uploaded), status: shown.status)
     }
 
     /// Facts drawn from the chapter list.
@@ -158,6 +165,7 @@ struct SeriesView: View {
         if let latest = all.compactMap(\.uploaded).max() {
             out.append(("Last update", latest.formatted(date: .abbreviated, time: .omitted)))
         }
+        if let s = schedule { out.append(("Updates", s.label)) }
         var seen = Set<String>()
         let groups = all.compactMap(\.scanlator).flatMap { $0.split(separator: "&").map { $0.trimmingCharacters(in: .whitespaces) } }
             .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
@@ -170,19 +178,19 @@ struct SeriesView: View {
     @ViewBuilder var about: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let d = shown.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !d.isEmpty {
-                Text(d).font(.system(size: 14.5)).foregroundStyle(Theme.dim).lineSpacing(5)
+                Text(d).font(.folioBody).foregroundStyle(Theme.dim).lineSpacing(5)
                     .lineLimit(expanded ? nil : 4).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 if d.count > 420 {
                     Button(expanded ? "Show less" : "Show more") { withAnimation(.easeOut(duration: 0.15)) { expanded.toggle() } }
-                        .buttonStyle(.plain).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Theme.ink)
+                        .buttonStyle(.plain).font(.folio(13.5, .medium)).foregroundStyle(Theme.ink)
                 }
             } else if detailed == nil && entry == nil {
-                Text("Loading details…").font(.system(size: 13.5)).foregroundStyle(Theme.faint)
+                Text("Loading details…").font(.folio(13.5)).foregroundStyle(Theme.faint)
             }
             if !shown.genres.isEmpty {
                 FlowLayout(spacing: 7) {
                     ForEach(shown.genres, id: \.self) { g in
-                        Text(g).font(.system(size: 12.5)).foregroundStyle(Theme.dim)
+                        Text(g).font(.folio(12.5)).foregroundStyle(Theme.dim)
                             .padding(.horizontal, 11).padding(.vertical, 5)
                             .overlay(Capsule().strokeBorder(Theme.line))
                             .contextMenu { Button("Search All Sources for \u{201C}\(g)\u{201D}") { app.searchEverywhere(g) } }
@@ -195,9 +203,12 @@ struct SeriesView: View {
                     ForEach(f, id: \.0) { k, v in
                         VStack(alignment: .leading, spacing: 3) {
                             Eyebrow(k)
-                            Text(v).font(.system(size: 13.5)).foregroundStyle(Theme.ink).lineLimit(2).textSelection(.enabled)
+                            Text(v).font(.folio(13.5)).foregroundStyle(Theme.ink).lineLimit(2).textSelection(.enabled)
                         }
                     }
+                }
+                if let s = schedule {
+                    Text(s.detail()).font(.folio(13)).foregroundStyle(s.onBreak || s.overdueDays > 0 ? Theme.dim : Theme.faint)
                 }
             }
         }
@@ -205,9 +216,9 @@ struct SeriesView: View {
 
     var chapterBar: some View {
         HStack(spacing: 18) {
-            Text("\(rows.count) chapters").font(.system(size: 13.5, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.ink)
+            Text("\(rows.count) chapters").font(.folioMono(13.5, .semibold)).foregroundStyle(Theme.ink)
             if let e = entry, e.unread > 0 {
-                Text("\(e.unread) unread").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim)
+                Text("\(e.unread) unread").font(.folioMono).foregroundStyle(Theme.dim)
             }
             Spacer()
             if entry != nil {
@@ -217,17 +228,17 @@ struct SeriesView: View {
                     Toggle("Bookmarked", isOn: $onlyBookmarked)
                 } label: {
                     Text({ let n = [onlyUnread, onlyDownloaded, onlyBookmarked].filter { $0 }.count; return n > 0 ? "filter · \(n)" : "filter" }())
-                        .font(.system(size: 13.5, design: .monospaced)).foregroundStyle(onlyUnread || onlyDownloaded || onlyBookmarked ? Theme.ink : Theme.dim)
+                        .font(.folioMono).foregroundStyle(onlyUnread || onlyDownloaded || onlyBookmarked ? Theme.ink : Theme.dim)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             }
             if let e = entry {
                 Button { Task { do { let n = try await library.refresh(e.id); app.status = n == 0 ? "No new chapters." : "\(n) new." } catch { app.report(error) } } }
-                    label: { Text("refresh").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim) }
+                    label: { Text("refresh").font(.folioMono).foregroundStyle(Theme.dim) }
                     .buttonStyle(.plain).help("Check for new chapters")
             }
             Button { newestFirst.toggle() } label: {
-                Text(newestFirst ? "newest ↓" : "oldest ↑").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.dim)
+                Text(newestFirst ? "newest ↓" : "oldest ↑").font(.folioMono).foregroundStyle(Theme.dim)
             }.buttonStyle(.plain)
         }
     }
@@ -237,7 +248,7 @@ struct SeriesView: View {
         HStack(spacing: 10) {
             // One toggle, icon only: filled = in your library.
             Button { Task { await app.toggleSaved(shown) } } label: {
-                Image(systemName: saved ? "bookmark.fill" : "bookmark").font(.system(size: 15, weight: .medium))
+                Image(systemName: saved ? "bookmark.fill" : "bookmark").font(.folio(15, .medium))
                     .foregroundStyle(saved ? Theme.ink : Theme.dim)
                     .frame(width: 18)
             }
@@ -342,17 +353,17 @@ struct ChapterRow: View {
     var body: some View {
         HStack(spacing: 0) {
             if !nameHasNumber {
-                Text(number).font(.system(size: 14.5, weight: .medium, design: .monospaced))
+                Text(number).font(.folioMono(14.5, .medium))
                     .foregroundStyle(state.read ? Theme.faint : Theme.ink).frame(width: 54, alignment: .leading)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(state.chapter.name).font(.system(size: 14.5, weight: state.read ? .regular : .medium))
+                Text(state.chapter.name).font(.folio(14.5, state.read ? .regular : .medium))
                     .foregroundStyle(state.read ? Theme.dim : Theme.ink).lineLimit(1)
                 if let s = state.chapter.scanlator, !s.isEmpty { Text(s).font(.meta).foregroundStyle(Theme.faint).lineLimit(1) }
             }
             Spacer(minLength: 12)
             if state.started, let n = state.pageCount {
-                Text("p\(state.lastPage + 1)/\(n)").font(.system(size: 12.5, weight: .medium, design: .monospaced)).foregroundStyle(Theme.ink).padding(.trailing, 14)
+                Text("p\(state.lastPage + 1)/\(n)").font(.folioMono(12.5, .medium)).foregroundStyle(Theme.ink).padding(.trailing, 14)
             }
             if inLibrary && hover {
                 HStack(spacing: 15) {
@@ -364,19 +375,19 @@ struct ChapterRow: View {
                     }
                 }
                 .padding(.trailing, 14)
-            } else if state.bookmarked { Image(systemName: "bookmark.fill").font(.system(size: 11)).foregroundStyle(Theme.ink).padding(.trailing, 12) }
+            } else if state.bookmarked { Image(systemName: "bookmark.fill").font(.folio(11)).foregroundStyle(Theme.ink).padding(.trailing, 12) }
             if let d = state.chapter.uploaded {
                 Text(d, format: .dateTime.day().month(.abbreviated).year(.twoDigits))
-                    .font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.faint).padding(.trailing, inLibrary && series.sourceID != "local" ? 14 : 0)
+                    .font(.folioMono(12.5)).foregroundStyle(Theme.faint).padding(.trailing, inLibrary && series.sourceID != "local" ? 14 : 0)
             }
             if inLibrary && series.sourceID != "local" {
               Group {
                     if downloading { ProgressView().controlSize(.mini) }
-                    else if queued { Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Theme.faint).help("Queued for download") }
-                    else if state.downloaded { Text("↓").font(.system(size: 13.5, weight: .bold, design: .monospaced)).foregroundStyle(Theme.dim).help("Downloaded") }
+                    else if queued { Image(systemName: "clock").font(.folio(11)).foregroundStyle(Theme.faint).help("Queued for download") }
+                    else if state.downloaded { Text("↓").font(.folioMono(13.5, .bold)).foregroundStyle(Theme.dim).help("Downloaded") }
                     else {
                         Button { library.enqueueDownloads(series.id, chapters: [state.chapter.url]) }
-                            label: { Text("↓").font(.system(size: 13.5, design: .monospaced)).foregroundStyle(hover ? Theme.ink : Theme.faint) }
+                            label: { Text("↓").font(.folioMono).foregroundStyle(hover ? Theme.ink : Theme.faint) }
                             .buttonStyle(.plain).help("Download for offline reading")
                     }
               }
@@ -398,7 +409,7 @@ struct ChapterRow: View {
     }
 
     func iconButton(_ name: String, _ help: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) { Image(systemName: name).font(.system(size: 14.5)).foregroundStyle(Theme.dim).frame(width: 18, height: 18).contentShape(Rectangle()) }
+        Button(action: run) { Image(systemName: name).font(.folioBody).foregroundStyle(Theme.dim).frame(width: 18, height: 18).contentShape(Rectangle()) }
             .buttonStyle(.plain).help(help)
     }
 

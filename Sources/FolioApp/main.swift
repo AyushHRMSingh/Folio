@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return nil
             }
         }
+        #if FOLIO_QA
         if ProcessInfo.processInfo.environment["FOLIO_DEBUG"] != nil {
             // Test instance: off-screen, no Dock icon, never steals focus.
             NSApp.setActivationPolicy(.accessory)
@@ -57,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DebugHook.install(app: model, window: window)
             return
         }
+        #endif
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         // Quit cleanly on SIGTERM so the extension engine is stopped first.
@@ -74,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         model?.library.save()
-        ExtensionEngine.shared.stop()
+        model.engine.stop()
         wipePreferences()
     }
 

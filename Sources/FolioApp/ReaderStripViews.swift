@@ -10,7 +10,7 @@ struct ChapterDivider: View {
     var body: some View {
         HStack(spacing: 15) {
             Rectangle().fill(ink.opacity(0.14)).frame(height: 1)
-            Text(chapter.name).font(.system(size: 13, weight: .medium)).foregroundStyle(ink.opacity(0.5)).lineLimit(1).fixedSize()
+            Text(chapter.name).font(.folio(13, .medium)).foregroundStyle(ink.opacity(0.5)).lineLimit(1).fixedSize()
             Rectangle().fill(ink.opacity(0.14)).frame(height: 1)
         }
         .padding(.horizontal, 8)
@@ -41,7 +41,7 @@ struct TransitionCard: View {
                     Button("Continue") { model.goNext() }.buttonStyle(.monoPrimary)
                 }
             } else {
-                Image(systemName: "checkmark.circle").font(.system(size: 36, weight: .light)).foregroundStyle(ink.opacity(0.8))
+                Image(systemName: "checkmark.circle").font(.folioTitle).foregroundStyle(ink.opacity(0.8))
                 Text("You're all caught up").font(.title3.weight(.semibold)).foregroundStyle(ink)
                 Button("Back to \(model.series.title)") { model.close() }.buttonStyle(.mono)
             }

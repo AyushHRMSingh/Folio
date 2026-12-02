@@ -97,7 +97,21 @@ public final class ExtensionSource: Source, @unchecked Sendable {
 
     public func pages(_ c: Chapter, of s: Series) async throws -> [PageRef] {
         guard let cid = Int(c.url) else { throw FolioError("Unreadable chapter reference") }
-        let d = try await engine.q("mutation($id: Int!) { fetchChapterPages(input:{chapterId:$id}) { pages } }", ["id": cid])
+        let q = "mutation($id: Int!) { fetchChapterPages(input:{chapterId:$id}) { pages } }"
+        let d: [String: Any]
+        do {
+            d = try await engine.q(q, ["id": cid])
+        } catch {
+            // The engine throws "Collection is empty" when it can no longer find this chapter in the source's own list
+            // (the site moved/renamed it, so our stored chapter id is stale). Re-list the chapters and retry with the fresh id.
+            guard "\(error)".contains("Collection is empty"), s.url != "",
+                  let fresh = try? await chapters(s),
+                  let match = fresh.first(where: { $0.url != c.url && $0.name == c.name && $0.number == c.number }),
+                  let nid = Int(match.url) else {
+                throw FolioError("The source no longer lists \(c.name). It may have been removed or renamed. Refresh the series and try again.")
+            }
+            d = try await engine.q(q, ["id": nid])
+        }
         let ps = ((d["fetchChapterPages"] as? [String: Any])?["pages"] as? [String]) ?? []
         guard !ps.isEmpty else { throw FolioError("The source returned no pages for \(c.name)") }
         // "engine:" refs stay valid even though the engine's port changes between launches.

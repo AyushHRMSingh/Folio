@@ -20,6 +20,12 @@ mkdir -p "$APP/Contents/MacOS"
 cp "$BIN/FolioApp" "$APP/Contents/MacOS/Folio"
 mkdir -p "$APP/Contents/Resources"
 cp "Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"     # regenerate with Tools/make-icon.sh
+# Java runtime for the extension engine, so nobody has to install Java. Fetch it once with Tools/fetch-jre.sh.
+if [ -x "Resources/jre/bin/java" ]; then
+  cp -R "Resources/jre" "$APP/Contents/Resources/jre"
+else
+  echo "Note: Resources/jre is missing, so this build relies on a Java 21 installed on the Mac (run Tools/fetch-jre.sh to bundle one)."
+fi
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -44,6 +50,6 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-codesign --force --sign - "$APP" >/dev/null
+codesign --force --deep --sign - "$APP" >/dev/null
 echo "Installed: $APP"
 if [ "$WAS_RUNNING" = 1 ]; then open "$APP"; fi

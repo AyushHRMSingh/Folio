@@ -210,6 +210,7 @@ struct WebtoonStrip: NSViewRepresentable {
 
 @MainActor
 final class StripController: NSObject {
+    var aspectToken: UUID?
     struct Slot { let item: ReaderItem; var y: CGFloat; var h: CGFloat }
 
     let model: ReaderModel
@@ -270,13 +271,13 @@ final class StripController: NSObject {
         doc.menuAt = { [weak self] p in self?.pageMenu(at: p) }
         model.scrubHandler = { [weak self] pos in self?.scrubTo(pos) }
         model.refreshHandler = { [weak self] in self?.didScroll() }
-        Images.shared.onAspect = { [weak self] key in self?.aspectArrived(key) }
+        aspectToken = Images.shared.observeAspects { [weak self] key in self?.aspectArrived(key) }
     }
 
     func teardown() {
         model.scrubHandler = nil
         model.refreshHandler = nil
-        Images.shared.onAspect = nil
+        Images.shared.stopObserving(aspectToken); aspectToken = nil
         autoLink?.invalidate()
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
@@ -706,6 +707,7 @@ struct PagedCanvas: NSViewRepresentable {
 /// that always fit the window together.
 @MainActor
 final class PagedController: NSObject {
+    var aspectToken: UUID?
     let model: ReaderModel
     let source: Source
     let scrollView = CanvasScrollView()
@@ -744,7 +746,7 @@ final class PagedController: NSObject {
         // Crop, double-page and split are library settings: redraw when they flip (SwiftUI doesn't rebuild this canvas for them).
         settingsWatch = model.$prefs.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refresh() } }
         // A page's shape arriving can change which pages count as wide, so spreads re-pair.
-        Images.shared.onAspect = { [weak self] _ in self?.refresh() }
+        aspectToken = Images.shared.observeAspects { [weak self] _ in self?.refresh() }
         doc.menuAt = { [weak self] p in
             guard let self, let s = self.slots.first(where: { $0.tile.frame.contains(p) }) ?? self.slots.first, s.tile.contents != nil,
                   self.model.pages.indices.contains(s.page) else { return nil }
@@ -754,7 +756,7 @@ final class PagedController: NSObject {
     }
 
     func teardown() {
-        Images.shared.onAspect = nil
+        Images.shared.stopObserving(aspectToken); aspectToken = nil
         observers.forEach(NotificationCenter.default.removeObserver); observers = []
     }
 

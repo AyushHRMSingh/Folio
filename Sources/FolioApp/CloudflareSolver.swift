@@ -330,11 +330,11 @@ private struct VerifyHeader: View {
     let cancel: () -> Void
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "checkmark.shield").font(.system(size: 18)).foregroundStyle(Theme.ink)
+            Image(systemName: "checkmark.shield").font(.folio(18)).foregroundStyle(Theme.ink)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Verify you\u{2019}re human").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text("Verify you\u{2019}re human").font(.folio(14, .semibold)).foregroundStyle(Theme.ink)
                 Text("\(who) wants a check before Folio can load it. Complete it below. This window closes when you pass.")
-                    .font(.system(size: 12.5)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+                    .font(.folio(12.5)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             Button("Cancel", action: cancel).buttonStyle(.mono)

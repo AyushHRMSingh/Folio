@@ -11,7 +11,7 @@ struct BarButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 14.5, weight: .medium))
+            Image(systemName: icon).font(.folioSection)
                 .frame(width: 32, height: 32)
                 .foregroundStyle(active ? Color.black : Color.white)
                 .background(active ? Color.white : Color.white.opacity(0.1), in: Circle())
@@ -37,21 +37,26 @@ struct ReaderTopBar: View {
         let budget = margin - 54 - 17                              // capsule chrome: padding, arrow, spacing, chevron
         let showChapter = budget >= 190
         let showTitle = budget >= 40
+        // The tools capsule stays inside the margin beside the page: when it can't fit, auto-scroll and
+        // full screen drop out first (they have A and F, and the menu bar). Bookmark and settings stay.
+        let toolSlots = Int(max(0, margin - 12) / 35.5)
+        let showAuto = model.mode == .webtoon && toolSlots >= 3
+        let showFull = toolSlots >= (model.mode == .webtoon ? 4 : 3)
         return HStack(spacing: 12) {
             // Where you are
             HStack(spacing: 15) {
-                Button { model.close() } label: { Image(systemName: "chevron.left").font(.system(size: 15.5, weight: .medium)) }
+                Button { model.close() } label: { Image(systemName: "chevron.left").font(.folio(15.5, .medium)) }
                     .buttonStyle(.plain).help("Back (Esc)")
                 Button { model.popover = .chapters } label: {
                     HStack(spacing: 10) {
                         if showTitle {
-                            Text(model.series.title).font(.system(size: 14, weight: .semibold)).lineLimit(1).truncationMode(.tail)
+                            Text(model.series.title).font(.folio(14, .semibold)).lineLimit(1).truncationMode(.tail)
                                 .frame(maxWidth: showChapter ? 110 : budget, alignment: .leading).fixedSize(horizontal: true, vertical: false)
                         }
                         if showChapter {
-                            Text(model.chapter.name).font(.system(size: 13, design: .monospaced)).opacity(0.6).lineLimit(1)
+                            Text(model.chapter.name).font(.folioMono(13)).opacity(0.6).lineLimit(1)
                         }
-                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).opacity(0.6)
+                        Image(systemName: "chevron.down").font(.folio(10, .semibold)).opacity(0.6)
                     }
                 }
                 .buttonStyle(.plain).help("All chapters (C)")
@@ -65,21 +70,23 @@ struct ReaderTopBar: View {
             Spacer(minLength: 20)
             // Tools
             HStack(spacing: 20) {
-                if model.mode == .webtoon {
-                    Button { model.toggleAutoScroll() } label: { Image(systemName: model.autoScroll ? "pause.fill" : "play.fill").font(.system(size: 15.5)) }
+                if showAuto {
+                    Button { model.toggleAutoScroll() } label: { Image(systemName: model.autoScroll ? "pause.fill" : "play.fill").font(.folio(15.5)) }
                         .buttonStyle(.plain).help("Auto-scroll (A)")
                 }
-                Button { model.toggleBookmark() } label: { Image(systemName: model.bookmarked ? "bookmark.fill" : "bookmark").font(.system(size: 15.5)) }
+                Button { model.toggleBookmark() } label: { Image(systemName: model.bookmarked ? "bookmark.fill" : "bookmark").font(.folio(15.5)) }
                     .buttonStyle(.plain).help("Bookmark chapter (B)")
-                Button { model.popover = .settings } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 15.5)) }
+                Button { model.popover = .settings } label: { Image(systemName: "slider.horizontal.3").font(.folio(15.5)) }
                     .buttonStyle(.plain).help("Reader settings")
                     .popover(isPresented: Binding(get: { model.popover == .settings }, set: { if !$0 { model.popover = nil } }), arrowEdge: .bottom) {
                         ReaderSettings(model: model, library: library)
                     }
-                Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: {
-                    Image(systemName: fullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right").font(.system(size: 15.5))
-                }
+                if showFull {
+                    Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: {
+                        Image(systemName: fullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right").font(.folio(15.5))
+                    }
                     .buttonStyle(.plain).help("Full screen (F)")
+                }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .background(Color.black.opacity(0.88), in: Capsule())
@@ -123,7 +130,7 @@ struct PageScrubber: View {
                 Capsule().fill(Color.white).frame(width: 3, height: 18).offset(x: x - 1.5)
                     .animation(model.mode == .webtoon ? nil : .easeOut(duration: 0.12), value: scrub.position)
                 if dragging {
-                    Text("\(Int(scrub.position.rounded()) + 1)").font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                    Text("\(Int(scrub.position.rounded()) + 1)").font(.folioMono(12.5, .bold))
                         .padding(.horizontal, 6).padding(.vertical, 2).background(Color.white, in: RoundedRectangle(cornerRadius: 3))
                         .foregroundStyle(.black).offset(x: min(max(0, x - 14), w - 28), y: -22)
                 }
@@ -152,19 +159,19 @@ struct ReaderBottomBar: View {
 
     var rtl: Bool { model.mode == .rightToLeft }
     var previousButton: some View {
-        Button { model.goPrevious() } label: { Image(systemName: rtl ? "forward.end" : "backward.end").font(.system(size: 15.5)) }
+        Button { model.goPrevious() } label: { Image(systemName: rtl ? "forward.end" : "backward.end").font(.folio(15.5)) }
             .buttonStyle(.plain).disabled(model.previousChapter == nil).opacity(model.previousChapter == nil ? 0.3 : 1).help("Previous chapter ([)")
     }
     var nextButton: some View {
-        Button { model.goNext() } label: { Image(systemName: rtl ? "backward.end" : "forward.end").font(.system(size: 15.5)) }
+        Button { model.goNext() } label: { Image(systemName: rtl ? "backward.end" : "forward.end").font(.folio(15.5)) }
             .buttonStyle(.plain).disabled(model.nextChapter == nil).opacity(model.nextChapter == nil ? 0.3 : 1).help("Next chapter (])")
     }
     var current: some View {
-        Text("\(model.index + 1)").font(.system(size: 13.5, weight: .semibold, design: .monospaced))
+        Text("\(model.index + 1)").font(.folioMono(13.5, .semibold))
             .frame(minWidth: 24, alignment: rtl ? .leading : .trailing)
     }
     var total: some View {
-        Text("\(model.pages.count)").font(.system(size: 13.5, design: .monospaced)).opacity(0.5)
+        Text("\(model.pages.count)").font(.folioMono).opacity(0.5)
             .frame(minWidth: 24, alignment: rtl ? .trailing : .leading)
     }
 
@@ -180,7 +187,7 @@ struct ReaderBottomBar: View {
             if rtl { current; previousButton } else { total; nextButton }
             if abs(model.zoom - 1) > 0.01 {
                 Button { model.resetZoom() } label: {
-                    Text("\(Int((model.zoom * 100).rounded()))% ✕").font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                    Text("\(Int((model.zoom * 100).rounded()))% ✕").font(.folioMono(12.5, .semibold))
                 }
                 .buttonStyle(.plain).help("Reset zoom (⌘0)")
             }
@@ -211,14 +218,14 @@ struct ChapterPicker: View {
                             HStack(spacing: 12) {
                                 Circle().fill(c.read || current ? Color.clear : Theme.ink).frame(width: 6, height: 6)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(c.chapter.name).font(.system(size: 14.5, weight: current ? .bold : .regular))
+                                    Text(c.chapter.name).font(.folio(14.5, current ? .bold : .regular))
                                         .foregroundStyle(c.read && !current ? Theme.dim : Theme.ink).lineLimit(1)
                                     if c.started { Text("Page \(c.lastPage + 1)\(c.pageCount.map { " of \($0)" } ?? "")").font(.system(size: 12.5)).foregroundStyle(Theme.dim) }
                                 }
                                 Spacer(minLength: 8)
                                 if c.bookmarked { Image(systemName: "bookmark.fill").font(.system(size: 12.5)).foregroundStyle(Theme.ink) }
                                 if c.downloaded { Image(systemName: "arrow.down.circle.fill").font(.system(size: 12.5)).foregroundStyle(Theme.dim) }
-                                if current { Text("READING").font(.system(size: 10.5, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.ink) }
+                                if current { Text("READING").font(.folioMono(10.5, .semibold)).foregroundStyle(Theme.ink) }
                             }
                             .padding(.horizontal, 14).padding(.vertical, 12)
                             .background(current ? Theme.ink.opacity(0.07) : Color.clear)
@@ -269,9 +276,9 @@ struct ReaderSettings: View {
                      ("pinch · double-click", "zoom"), ("C", "chapters"), ("S", "reading settings"), ("B", "bookmark"), ("F", "full screen"), ("M", "show controls"),
                      ("W", "open chapter in WebView"), ("right-click a page", "copy, save, share, WebView, use as cover"), ("Esc", "back")], id: \.0) { k, d in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(k).font(.system(size: 13.5, weight: .medium, design: .monospaced)).foregroundStyle(Theme.ink)
+                    Text(k).font(.folioMono(13.5, .medium)).foregroundStyle(Theme.ink)
                     Spacer(minLength: 12)
-                    Text(d).font(.system(size: 13.5)).foregroundStyle(Theme.dim)
+                    Text(d).font(.folio(13.5)).foregroundStyle(Theme.dim)
                 }
                 .padding(.vertical, 9).overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
             }
