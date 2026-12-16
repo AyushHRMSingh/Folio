@@ -261,6 +261,8 @@ public struct FolioSettings: Codable, Sendable {
     public var appLock: AppLock?
     /// Folio's windows go black while another app is in front (app switcher, Mission Control, beside other apps).
     public var privacyScreen = true
+    /// Daily reading time limits (Settings › Time limits).
+    public var readingLimits = ReadingLimits()
     /// First-launch setup (extensions, backup, reading style, page width) has been seen.
     public var setupDone = false
     public var appearance: AppearanceMode = .system
@@ -323,6 +325,7 @@ public struct FolioSettings: Codable, Sendable {
         incognito = c.lenient(Bool.self, .incognito) ?? false
         appLock = c.lenient(AppLock.self, .appLock)
         privacyScreen = c.lenient(Bool.self, .privacyScreen) ?? true
+        readingLimits = c.lenient(ReadingLimits.self, .readingLimits) ?? ReadingLimits()
         setupDone = c.lenient(Bool.self, .setupDone) ?? false
         appearance = c.lenient(AppearanceMode.self, .appearance) ?? .system
         flareSolverrURL = c.lenient(String.self, .flareSolverrURL) ?? ""

@@ -438,6 +438,7 @@ final class StripController: NSObject {
 
     func didScroll() {
         guard !slots.isEmpty else { return }
+        if let cs = scrollView.window?.colorSpace?.cgColorSpace, Images.targetSpace !== cs { Images.targetSpace = cs }
         let b = scrollView.contentView.bounds
         let keep = b.insetBy(dx: 0, dy: -b.height * 4)
         // Look further ahead in the direction you're travelling, so fast scrolls land on loaded pages.
@@ -557,11 +558,8 @@ final class StripController: NSObject {
         for k in (i + 1)..<slots.count { slots[k].y += delta }
         noAnim {
             resizeDoc()
-            for k in i..<slots.count {
-                let id = slots[k].item.id
-                if let t = tiles[id] { position(t, slots[k]) }
-                if let v = hosts[id] { position(v, slots[k]) }
-            }
+            for (id, t) in tiles { if let k = slotIndex[id], k >= i { position(t, slots[k]) } }
+            for (id, v) in hosts { if let k = slotIndex[id], k >= i { position(v, slots[k]) } }
             if aboveViewport {
                 clip.setBoundsOrigin(NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + shift))
                 scrollView.reflectScrolledClipView(clip)
@@ -586,12 +584,60 @@ final class StripController: NSObject {
 
     /// A page's real shape arrived (read-ahead) before the page was shown: settle its slot now so
     /// nothing below it moves later while you scroll.
+    private var pendingAspects: Set<String> = []
     private func aspectArrived(_ key: String) {
-        guard let i = slotByPage[key], i < slots.count, let a = Images.shared.aspect(key),
-              case .page(let c, _, _, _) = slots[i].item.kind else { return }
-        if chapterAspect[c.url] == nil { chapterAspect[c.url] = max(0.05, a) }
-        if tiles[slots[i].item.id]?.hasImage == true { return }       // already showing the real image
-        resizeSlot(i, to: (columnWidth / max(0.05, a)).rounded())
+        // Read-ahead reports hundreds of shapes in a burst. Settling each one on its own re-lays out the
+        // strip (and nudges the scroll position) per page, which stutters a fast scroll; do them together.
+        pendingAspects.insert(key)
+        if pendingAspects.count > 1 { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.settleAspects() }
+    }
+
+    private func settleAspects() {
+        let keys = pendingAspects; pendingAspects = []
+        var changes: [(i: Int, h: CGFloat)] = []
+        for key in keys {
+            guard let i = slotByPage[key], i < slots.count, let a = Images.shared.aspect(key),
+                  case .page(let c, _, _, _) = slots[i].item.kind else { continue }
+            if chapterAspect[c.url] == nil { chapterAspect[c.url] = max(0.05, a) }
+            if tiles[slots[i].item.id]?.hasImage == true { continue }       // already showing the real image
+            changes.append((i, (columnWidth / max(0.05, a)).rounded()))
+        }
+        guard !changes.isEmpty else { return }
+        changes.sort { $0.i < $1.i }
+        let clip = scrollView.contentView
+        let top = clip.bounds.minY
+        // How far the viewport must move so what you're reading stays put (same rule as `resizeSlot`).
+        var shift: CGFloat = 0
+        var cum: CGFloat = 0
+        var ci = 0
+        var y: CGFloat = 0
+        for k in slots.indices {
+            slots[k].y = y
+            if ci < changes.count, changes[ci].i == k {
+                let delta = changes[ci].h - slots[k].h
+                if abs(delta) >= 1 {
+                    let oldTop = slots[k].y - cum          // where it sat before this batch
+                    let oldH = slots[k].h
+                    if oldTop < top - 0.5 {
+                        shift += oldTop + oldH <= top ? delta : delta * (top - oldTop) / max(1, oldH)
+                    }
+                    slots[k].h = changes[ci].h
+                    cum += delta
+                }
+                ci += 1
+            }
+            y += slots[k].h + look.gap
+        }
+        noAnim {
+            resizeDoc()
+            for (id, t) in tiles { if let k = slotIndex[id] { position(t, slots[k]) } }
+            for (id, v) in hosts { if let k = slotIndex[id] { position(v, slots[k]) } }
+            if abs(shift) >= 0.5 {
+                clip.setBoundsOrigin(NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + shift))
+                scrollView.reflectScrolledClipView(clip)
+            }
+        }
     }
 
     // MARK: commands

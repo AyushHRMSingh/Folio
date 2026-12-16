@@ -45,7 +45,11 @@ final class ReaderModel: ObservableObject {
     let scrub = ScrubState()
     /// Set by the webtoon canvas: jump to a fractional page position without going through SwiftUI.
     var scrubHandler: ((Double) -> Void)?
-    @Published var items: [ReaderItem] = []       // webtoon stream (may span several chapters)
+    @Published var items: [ReaderItem] = [] {      // webtoon stream (may span several chapters)
+        didSet { itemOrder = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, $0) }) }
+    }
+    /// item id → position in `items`, kept current so scrolling never rebuilds it per page turn.
+    private var itemOrder: [String: Int] = [:]
     @Published var loading = true
     @Published var error: String?
     @Published var mode: ReadingMode
@@ -230,8 +234,7 @@ final class ReaderModel: ObservableObject {
 
     /// Called by the webtoon viewer with the ids currently on screen.
     func visible(_ ids: [String]) {
-        let order = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, $0) })
-        let shown = ids.compactMap { order[$0] }.sorted().map { items[$0] }
+        let shown = ids.compactMap { itemOrder[$0] }.sorted().map { items[$0] }
         // The strip's end card on screen: that chapter is finished.
         for it in shown { if case .transition(let c, _) = it.kind, let n = pagesByChapter[c.url]?.count, n > 0 {
             library.setProgress(series.id, chapter: c.url, page: n - 1, of: n)
@@ -256,7 +259,7 @@ final class ReaderModel: ObservableObject {
             refreshHandler?()
             if c.url == jumpTarget { jumpTarget = nil }
         }
-        if i != index { index = i; saveProgress() }
+        if i != index { index = i; saveProgressSoon() }
         if settled {
             if let last = stream.last, c.url == last.url, i >= pages.count - 6 { attach("next") { [weak self] in await self?.appendNextIfNeeded() } }
             if let first = stream.first, c.url == first.url, i <= 5 { attach("prev") { [weak self] in await self?.prependPreviousIfNeeded() } }
@@ -269,7 +272,7 @@ final class ReaderModel: ObservableObject {
         prefetchChapter(chapter, around: i)
         let ahead = mode == .webtoon ? max(8, library.settings.preloadPages * 2) : library.settings.preloadPages
         let upcoming: [PageRef]
-        if mode == .webtoon, let start = items.firstIndex(where: { $0.id == Self.pageID(chapter, i) }) {
+        if mode == .webtoon, let start = itemOrder[Self.pageID(chapter, i)] {
             upcoming = items[(start + 1)...].prefix(ahead + 3).compactMap {
                 if case .page(let pc, let p, let k, let n) = $0.kind, mayLoad(pc, index: k, count: n) { p } else { nil }
             }
@@ -310,7 +313,19 @@ final class ReaderModel: ObservableObject {
         library.setPageAspects(series.id, chapter: c.url, a.map { Float($0) })
     }
 
+    /// While scrolling, page turns come many times a second; writing each one churns the whole library
+    /// (every observer wakes up). Write once the reading settles instead.
+    private var progressTask: Task<Void, Never>?
+    func saveProgressSoon() {
+        progressTask?.cancel()
+        progressTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { self?.saveProgress() }
+        }
+    }
+
     func saveProgress() {
+        progressTask?.cancel(); progressTask = nil
         guard !pages.isEmpty else { return }
         library.setProgress(series.id, chapter: chapter.url, page: index, of: pages.count)
     }

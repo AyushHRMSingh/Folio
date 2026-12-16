@@ -18,6 +18,7 @@ extension Library {
         for e in entries { if let c = e.customCover, let d = try? Data(contentsOf: URL(fileURLWithPath: c)) { covers[(c as NSString).lastPathComponent] = d } }
         var safe = settings   // backups never carry OPDS passwords
         safe.appLock = nil    // nor the lock: restoring on another Mac must not lock you out
+        safe.readingLimits.usage = []     // the rules travel; time already used stays with this Mac
         for i in safe.servers.indices { safe.servers[i].password = "" }
         let b = BackupFile(created: Date(), library: LibraryFile(entries: entries, settings: safe), covers: covers)
         return try JSONEncoder.folio.encode(b)
@@ -46,9 +47,10 @@ extension Library {
             if let old = settings.servers.first(where: { $0.id == lib.settings.servers[i].id }) { lib.settings.servers[i].password = old.password }
         }
         entries = lib.entries
-        let lock = settings.appLock
+        let lock = settings.appLock, used = settings.readingLimits.usage
         settings = lib.settings
         settings.appLock = lock       // the lock belongs to this Mac, not to the backup
+        settings.readingLimits.usage = used     // restoring must not hand back reading time already used
         save()
         return entries.count
     }

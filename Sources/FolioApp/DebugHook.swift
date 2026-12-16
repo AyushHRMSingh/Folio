@@ -108,6 +108,24 @@ enum DebugHook {
                 DownloadJob(seriesID: "b", chapterURL: "4", seriesTitle: "Iron Harbor", chapterName: "Chapter 5", state: .failed("The site timed out")),
             ])
             app.sidebar = .downloads
+        case "limit":   // limit:on|off · limit:add=<HH:MM>-<HH:MM>,<minutes> · limit:use=<seconds> · limit:clear
+            let a = arg.split(separator: "=", maxSplits: 1).map(String.init)
+            // try-off / try-set=<min> go through the guard like the Settings page does; the rest may loosen running limits.
+            let tries = (a.first ?? "").hasPrefix("try-")
+            app.library.limitsGuardOn = tries; defer { app.library.limitsGuardOn = true }
+            switch a.first ?? "" {
+            case "try-off": app.library.settings.readingLimits.enabled = false
+            case "try-set": if !app.library.settings.readingLimits.rules.isEmpty { app.library.settings.readingLimits.rules[0].limitMinutes = Int(a.last ?? "") ?? 30 }
+            case "on": app.library.settings.readingLimits.enabled = true
+            case "off": app.library.settings.readingLimits.enabled = false
+            case "clear": app.library.settings.readingLimits.rules = []; app.library.settings.readingLimits.usage = []
+            case "use": app.limits.debugUse(Double(a.last ?? "") ?? 0)
+            case "add":
+                let p = (a.last ?? "").split(whereSeparator: { "-,".contains($0) }).map(String.init)
+                func mins(_ s: String) -> Int { let t = s.split(separator: ":").compactMap { Int($0) }; return (t.first ?? 0) * 60 + (t.count > 1 ? t[1] : 0) }
+                if p.count == 3 { app.library.settings.readingLimits.rules.append(LimitRule(start: mins(p[0]), end: mins(p[1]), limitMinutes: Int(p[2]) ?? 30)) }
+            default: break
+            }
         case "lock": app.lock.lock()                    // lock → the lock screen (needs set:pin=<digits>)
         case "type-pin": app.lock.debugType(arg)        // type-pin:<digits> → as if typed on the lock screen
         case "web": app.openWeb(arg, title: "QA")       // web:<url> → the in-app web window

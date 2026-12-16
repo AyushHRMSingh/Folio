@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { false }
 
     func applicationWillTerminate(_ notification: Notification) {
+        model?.limits.flush()
         model?.library.save()
         model.engine.stop()
         wipePreferences()

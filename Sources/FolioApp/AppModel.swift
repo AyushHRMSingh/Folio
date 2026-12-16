@@ -15,6 +15,8 @@ final class AppModel: ObservableObject {
     let search = GlobalSearchModel()
     /// PIN / Touch ID lock (Settings › Privacy).
     let lock: LockModel
+    /// Reading time limits (Settings › Time limits).
+    let limits: LimitModel
     /// Black cover while another app is in front (Settings › Privacy).
     let privacy: PrivacyScreen
 
@@ -22,7 +24,9 @@ final class AppModel: ObservableObject {
         extensions = ExtensionsModel(engine: library.engine)
         lock = LockModel(library: library)
         privacy = PrivacyScreen(library: library)
+        limits = LimitModel(library: library)
         lock.app = self
+        limits.app = self
         extensions.app = self
         library.onDownloadError = { [weak self] m in self?.error = m }
         applyAppearance()
@@ -405,8 +409,24 @@ final class Images {
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
         ]
-        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return NSImage(data: d) }
+        guard let raw = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return NSImage(data: d) }
+        let cg = displayReady(raw)
         return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    }
+
+    /// Redraws the image in the display's colour space and the pixel layout Core Animation uses. Otherwise
+    /// the compositor converts it on the main thread the first time it's shown, which stalls scrolling
+    /// each time a page arrives. Done here, it happens on the decode thread.
+    /// The reader window's own colour space (what the compositor converts to), once a window exists.
+    nonisolated(unsafe) static var targetSpace: CGColorSpace?
+    nonisolated static func displayReady(_ img: CGImage) -> CGImage {
+        let space = targetSpace ?? CGDisplayCopyColorSpace(CGMainDisplayID())
+        let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let ctx = CGContext(data: nil, width: img.width, height: img.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: space, bitmapInfo: info) else { return img }
+        ctx.interpolationQuality = .none
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+        return ctx.makeImage() ?? img
     }
 
     static func coverKey(_ s: Series) -> String { "cover|" + s.id + "|" + (s.coverURL ?? "") }

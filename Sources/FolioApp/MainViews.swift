@@ -19,6 +19,7 @@ struct RootView: View {
             if !library.settings.setupDone {
                 SetupView(app: app, library: library).transition(.opacity).zIndex(5)
             }
+            LimitOverlay(model: app.limits).zIndex(9)
             LockOverlay(model: app.lock).zIndex(10)
         }
         .frame(minWidth: 760, minHeight: 520)      // SwiftUI resets the window's own minimum, so the content states it

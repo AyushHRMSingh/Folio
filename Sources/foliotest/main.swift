@@ -1048,6 +1048,122 @@ do {
     check(kl.settings.appLock == here, "restore keeps this Mac's app lock")
 }
 
+@MainActor func readingLimits() throws {
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+    func at(_ d: Int, _ h: Int, _ m: Int = 0) -> Date { cal.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h, minute: m))! }
+    // 14 Dec 2026 is a Monday; 19 a Saturday; 20 a Sunday.
+    let all = Set(1...7)
+    var l = ReadingLimits(); l.enabled = true
+    l.rules = [LimitRule(id: "night", start: 18 * 60, end: 7 * 60, days: all, limitMinutes: 30)]
+    check(l.remaining(at: at(15, 12), calendar: cal) == nil, "limits: outside every window is unlimited")
+    check(l.remaining(at: at(15, 20), calendar: cal) == 1800, "limits: 6 pm to 7 am, 30 min, full budget at 8 pm")
+    check(l.remaining(at: at(15, 3), calendar: cal) == 1800, "limits: the part after midnight belongs to the same window")
+    check(l.remaining(at: at(15, 7), calendar: cal) == nil && l.remaining(at: at(15, 17, 59), calendar: cal) == nil, "limits: window edges (7:00 free, 17:59 free)")
+    l.record(600, at: at(15, 20), calendar: cal)
+    check(l.remaining(at: at(15, 21), calendar: cal) == 1200, "limits: reading time is subtracted")
+    check(l.remaining(at: at(16, 3), calendar: cal) == 1200, "limits: used time carries across midnight within one window")
+    check(l.remaining(at: at(16, 18, 30), calendar: cal) == 1800, "limits: the next evening starts a fresh budget")
+    l.record(1200, at: at(15, 22), calendar: cal)
+    check(l.remaining(at: at(15, 22, 1), calendar: cal) == 0, "limits: budget used up")
+    check(l.blockedUntil(at: at(15, 22, 1), calendar: cal) == at(16, 7), "limits: blocked until the window ends at 7 am")
+    check(l.blockedUntil(at: at(16, 8), calendar: cal) == nil, "limits: free again after the window")
+    let before = l.usage
+    l.record(5000, at: at(16, 12), calendar: cal)
+    check(l.usage == before, "limits: reading outside a window costs nothing")
+
+    // weekdays: the day a window starts decides whether it applies
+    var sat = ReadingLimits(); sat.enabled = true
+    sat.rules = [LimitRule(id: "sat", start: 18 * 60, end: 7 * 60, days: [7], limitMinutes: 10)]
+    check(sat.remaining(at: at(19, 20), calendar: cal) == 600, "limits: Saturday evening is limited")
+    check(sat.remaining(at: at(20, 3), calendar: cal) == 600, "limits: the Saturday window runs into Sunday morning")
+    check(sat.remaining(at: at(20, 20), calendar: cal) == nil && sat.remaining(at: at(18, 20), calendar: cal) == nil, "limits: Sunday and Friday evenings are free")
+
+    // several rules: the strictest applies and each counts the time
+    var two = ReadingLimits(); two.enabled = true
+    two.rules = [LimitRule(id: "day", start: 9 * 60, end: 21 * 60, days: all, limitMinutes: 120),
+                 LimitRule(id: "late", start: 20 * 60, end: 23 * 60, days: all, limitMinutes: 15)]
+    check(two.remaining(at: at(15, 10), calendar: cal) == 7200, "limits: daytime rule alone")
+    check(two.remaining(at: at(15, 20, 30), calendar: cal) == 900, "limits: where rules overlap, the smaller allowance wins")
+    two.record(300, at: at(15, 20, 30), calendar: cal)
+    check(two.remaining(at: at(15, 20, 40), calendar: cal) == 600, "limits: strictest after reading")
+    check(two.remaining(at: at(15, 23, 30), calendar: cal) == nil, "limits: after both windows, unlimited")
+    two.record(60, at: at(15, 10), calendar: cal)
+    check(two.remaining(at: at(15, 11), calendar: cal) == 7200 - 60 - 300, "limits: the overlapping minutes counted against the daytime rule too")
+
+    // 0 minutes = no reading at all; same start and end = the whole day; off = nothing applies
+    var zero = ReadingLimits(); zero.enabled = true
+    zero.rules = [LimitRule(id: "z", start: 0, end: 0, days: [3], limitMinutes: 0)]    // Tuesdays only (15 Dec)
+    check(zero.remaining(at: at(15, 13), calendar: cal) == 0 && zero.blockedUntil(at: at(15, 13), calendar: cal) == at(16, 0), "limits: 0 minutes blocks, whole-day window ends at midnight")
+    zero.enabled = false
+    check(zero.remaining(at: at(15, 13), calendar: cal) == nil && zero.blockedUntil(at: at(15, 13), calendar: cal) == nil, "limits: switched off means unlimited")
+    var chain = ReadingLimits(); chain.enabled = true
+    chain.rules = [LimitRule(id: "a", start: 9 * 60, end: 10 * 60, days: all, limitMinutes: 0), LimitRule(id: "b", start: 10 * 60, end: 11 * 60, days: all, limitMinutes: 0)]
+    check(chain.blockedUntil(at: at(15, 9, 30), calendar: cal) == at(15, 11), "limits: back-to-back blocked windows block until the last ends")
+    var none = ReadingLimits(); none.enabled = true
+    none.rules = [LimitRule(id: "n", start: 0, end: 600, days: [], limitMinutes: 5)]
+    check(none.remaining(at: at(15, 3), calendar: cal) == nil, "limits: a rule with no days never applies")
+
+    // old usage is dropped, recent kept
+    var old = ReadingLimits(); old.enabled = true
+    old.rules = [LimitRule(id: "d", start: 9 * 60, end: 21 * 60, days: all, limitMinutes: 60)]
+    old.record(60, at: at(1, 10), calendar: cal); old.record(60, at: at(15, 10), calendar: cal)
+    check(old.usage.count == 1, "limits: usage older than a couple of days is forgotten")
+
+    // zero bypass: while a window is running, limits can only get stricter
+    var g = ReadingLimits(); g.enabled = true
+    g.rules = [LimitRule(id: "g", start: 18 * 60, end: 7 * 60, days: all, limitMinutes: 30)]
+    g.record(600, at: at(15, 20), calendar: cal)
+    let now = at(15, 21)
+    func loosens(_ f: (inout ReadingLimits) -> Void) -> Bool { var n = g; f(&n); return g.isLoosening(to: n, at: now, calendar: cal) }
+    check(loosens { $0.enabled = false }, "guard: can't switch limits off while one applies")
+    check(loosens { $0.rules.removeAll() }, "guard: can't remove the rule that applies")
+    check(loosens { $0.rules[0].limitMinutes = 60 }, "guard: can't raise the allowance")
+    check(loosens { $0.rules[0].days = [] }, "guard: can't drop today from the days")
+    check(loosens { $0.rules[0].start = 22 * 60 }, "guard: can't move the window so it no longer covers now")
+    check(!loosens { $0.rules[0].limitMinutes = 20 }, "guard: lowering the allowance is allowed")
+    check(!loosens { $0.rules.append(LimitRule(id: "x", start: 0, end: 0, days: all, limitMinutes: 5)) }, "guard: adding a stricter rule is allowed")
+    check(!loosens { $0.rules[0].start = 19 * 60 }, "guard: shrinking the window (still covering now) is allowed")
+    check(g.isLoosening(to: ReadingLimits(), at: at(15, 12), calendar: cal) == false, "guard: nothing applies at noon, so anything goes")
+    var shrunk = g; shrunk.rules[0].start = 19 * 60
+    check(shrunk.remaining(at: now, calendar: cal) == 1200, "guard: moving the start keeps the time already used")
+    var low = g; low.rules[0].limitMinutes = 5
+    check(low.remaining(at: now, calendar: cal) == 0 && low.blockedUntil(at: now, calendar: cal) == at(16, 7), "guard: a limit below what you've read locks until the window ends")
+    let st = g.status(at: now, calendar: cal)
+    check(st?.limit == 1800 && st?.used == 600 && st?.left == 1200 && st?.end == at(16, 7), "status: set / read / left / ends")
+    let gl = Library(file: Paths.root.appendingPathComponent("guard-lib.json"))
+    gl.limitsClock = { now }; gl.limitsCalendar = cal
+    gl.settings.readingLimits = g
+    check(gl.settings.readingLimits == g && gl.limitsNotice == nil, "guard: setting limits up while nothing applied is accepted")
+    gl.settings.readingLimits.enabled = false
+    check(gl.settings.readingLimits.enabled && (gl.limitsNotice ?? "").contains("20 min left"), "guard: Library refuses to loosen and says why (\(gl.limitsNotice ?? "-"))")
+    gl.settings.readingLimits.rules[0].limitMinutes = 20
+    check(gl.settings.readingLimits.rules[0].limitMinutes == 20, "guard: Library accepts a stricter limit")
+    gl.settings.readingLimits.rules[0].limitMinutes = 25
+    check(gl.settings.readingLimits.rules[0].limitMinutes == 20, "guard: and refuses to raise it again")
+    gl.settings.readingLimits.record(60, at: now, calendar: cal)
+    check(gl.settings.readingLimits.usage.first?.seconds == 660, "guard: recording reading time still works")
+
+    // persistence is tolerant
+    let json = #"{"readingLimits":{"enabled":true,"rules":[{"id":"x","start":1080,"end":420,"days":[1,2,9,"x"],"limitMinutes":30},{"nonsense":1}],"usage":[{"nope":true}],"future":5}}"#
+    let s = try JSONDecoder().decode(FolioSettings.self, from: Data(json.utf8))
+    check(s.readingLimits.enabled && s.readingLimits.rules.count == 1 && s.readingLimits.rules[0].days == [1, 2] && s.readingLimits.usage.isEmpty,
+          "limits: a damaged rule or field never costs the others (days outside 1-7 dropped)")
+    check(try JSONDecoder().decode(FolioSettings.self, from: Data("{}".utf8)).readingLimits == ReadingLimits(), "limits: old files load with limits off")
+    let rt = try JSONDecoder().decode(FolioSettings.self, from: JSONEncoder().encode({ var x = FolioSettings(); x.readingLimits = l; return x }()))
+    check(rt.readingLimits == l, "limits: round-trips through the settings file")
+
+    // backups carry the rules, not this Mac's usage; restore keeps the usage here
+    let lf = Paths.root.appendingPathComponent("limits-lib.json")
+    let ll = Library(file: lf); ll.settings.readingLimits = l
+    let bk = try ll.backupData()
+    let bj = (try JSONSerialization.jsonObject(with: bk) as? [String: Any])?["library"] as? [String: Any]
+    let rl = (bj?["settings"] as? [String: Any])?["readingLimits"] as? [String: Any]
+    check(((rl?["rules"] as? [Any])?.count ?? 0) == l.rules.count && ((rl?["usage"] as? [Any])?.isEmpty ?? false), "limits: backup keeps the rules but not the usage")
+    let usage = ll.settings.readingLimits.usage
+    try ll.restore(bk)
+    check(ll.settings.readingLimits.usage == usage && !usage.isEmpty, "limits: restoring a backup doesn't reset the time already used")
+}
+
 do {
     if CommandLine.arguments.contains("--engine") {
         setvbuf(stdout, nil, _IOLBF, 0)
@@ -1064,6 +1180,7 @@ do {
     try await sorting()
     try await savedVsHistory()
     try await network()
+    try readingLimits()
     if CommandLine.arguments.contains("--extensions") { try await extensions() }
     if let i = CommandLine.arguments.firstIndex(of: "--tmb"), i + 1 < CommandLine.arguments.count {
         // End-to-end on a real Tachimanga backup: convert, restore through the engine, import.

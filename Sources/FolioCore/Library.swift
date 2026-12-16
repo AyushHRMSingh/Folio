@@ -108,7 +108,29 @@ struct LibraryFile: Codable {
 @MainActor
 public final class Library: ObservableObject {
     @Published public internal(set) var entries: [LibraryEntry] = []
-    @Published public var settings = FolioSettings() { didSet { scheduleSave() } }
+    @Published public var settings = FolioSettings() {
+        didSet {
+            if limitsGuardOn, settings.readingLimits != oldValue.readingLimits, refuseLooserLimits(oldValue.readingLimits) { settings.readingLimits = oldValue.readingLimits }
+            scheduleSave()
+        }
+    }
+    /// Why the last attempt to loosen a running limit was refused (Settings › Time limits shows it).
+    @Published public var limitsNotice: String?
+    /// foliotest only: the clock and calendar the limit guard uses.
+    public var limitsClock: () -> Date = { Date() }
+    public var limitsCalendar: Calendar = .current
+    /// QA harness only: lets debug commands change limits that are running. Never switched off in the app itself.
+    public var limitsGuardOn = true
+
+    /// While a limit applies right now, it can only be made stricter. Returns true (and sets the notice) when `new` isn't.
+    private func refuseLooserLimits(_ old: ReadingLimits) -> Bool {
+        let now = limitsClock(), cal = limitsCalendar
+        guard old.isLoosening(to: settings.readingLimits, at: now, calendar: cal), let s = old.status(at: now, calendar: cal) else { return false }
+        func m(_ t: TimeInterval) -> String { let n = Int((t / 60).rounded(.up)); return n < 60 ? "\(n) min" : (n % 60 == 0 ? "\(n / 60) h" : "\(n / 60) h \(n % 60) min") }
+        let end = s.end.formatted(date: .omitted, time: .shortened)
+        limitsNotice = "You set \(m(s.limit)), you\u{2019}ve read \(m(s.used)), \(m(s.left)) left. Until \(end) limits can only be made stricter."
+        return true
+    }
     @Published public internal(set) var downloading: Set<String> = []
     /// Chapters waiting for or in the middle of a download (queue + running; failed ones not counted).
     @Published public internal(set) var downloadsPending = 0

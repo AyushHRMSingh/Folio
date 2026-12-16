@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Settings (D1): a short list of sections; each opens its own page on the navigation stack.
 enum SettingsPage: String, CaseIterable, Hashable, Identifiable {
-    case appearance, library, reader, updates, downloads, privacy, sources, storage, backup, about
+    case appearance, library, reader, updates, downloads, privacy, limits, sources, storage, backup, about
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum SettingsPage: String, CaseIterable, Hashable, Identifiable {
         case .updates: "Updates"
         case .downloads: "Downloads"
         case .privacy: "Privacy"
+        case .limits: "Time limits"
         case .sources: "Sources & extensions"
         case .storage: "Storage"
         case .backup: "Backup & import"
@@ -28,6 +29,7 @@ enum SettingsPage: String, CaseIterable, Hashable, Identifiable {
         case .updates: "arrow.clockwise"
         case .downloads: "arrow.down.circle"
         case .privacy: "eye.slash"
+        case .limits: "hourglass"
         case .sources: "square.stack.3d.up"
         case .storage: "internaldrive"
         case .backup: "externaldrive"
@@ -69,6 +71,7 @@ struct SettingsView: View {
         case .downloads:
             return "\(s.parallelDownloads) at a time" + (s.deleteAfterRead ? " · delete after reading" : "")
         case .privacy: return [s.appLock.map { $0.usesPIN ? "Locked with a PIN" : "Locked with Touch ID" }, s.incognito ? "Incognito is on" : "Incognito is off"].compactMap { $0 }.joined(separator: ", ")
+        case .limits: return SettingsLimits.summary(s.readingLimits)
         case .sources:
             let n = s.servers.count
             return (n == 0 ? "No OPDS servers" : "\(n) OPDS server\(n == 1 ? "" : "s")")
@@ -141,6 +144,7 @@ struct SettingsPageView: View {
             SetRow(label: "Chapters downloaded at a time") { MonoStep(value: $library.settings.parallelDownloads, range: 1...5) }
             SetRow(label: "Delete downloads after reading", hint: "Bookmarked chapters are kept.") { MonoSwitch(isOn: $library.settings.deleteAfterRead) }
         case .privacy: SettingsPrivacy(app: app, library: library)
+        case .limits: SettingsLimits(app: app, library: library)
         case .sources: SettingsSources(app: app, library: library)
         case .storage: SettingsStorage(app: app, library: library)
         case .backup: SettingsBackup(app: app, library: library)
